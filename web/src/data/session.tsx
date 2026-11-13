@@ -18,7 +18,7 @@ export function useSession(): Session | null | undefined {
 interface MembershipRow {
   role: StaffRole
   name: string | null
-  gyms: { id: string; name: string; address: string | null; logo_path: string | null; timezone: string }
+  gyms: Membership['gym']
 }
 
 /** The gym the signed-in person works at, or null if they're not part of one yet. */
@@ -29,7 +29,7 @@ export function useMembership(userId: string | undefined) {
     queryFn: async (): Promise<Membership | null> => {
       const { data, error } = await supabase
         .from('gym_staff')
-        .select('role, name, gyms(id, name, address, logo_path, timezone)')
+        .select('role, name, gyms(id, name, address, logo_path, timezone, set_up_at)')
         .eq('user_id', userId!)
         .maybeSingle<MembershipRow>()
       if (error) throw error

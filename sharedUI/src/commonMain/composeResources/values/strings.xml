@@ -165,7 +165,7 @@
     <string name="import_members">Import members</string>
     <string name="from_csv">From a CSV file</string>
     <string name="import_intro_title">Bring in members from a spreadsheet</string>
-    <string name="import_intro_body">Download the template, fill in one member per row in Excel or Google Sheets, then save or download it as CSV and choose it below. Only Name is required.</string>
+    <string name="import_intro_body">Download the template, fill in one member per row in Excel or Google Sheets, then save or download it as CSV and choose it below. Only Name is required. Add Plan, End date and Due to bring members in as active, expiring, expired or owing; without Due, the plan counts as paid.</string>
     <string name="import_intro_note">Dates are read day first, so 05/11/2026 is 5 November. Members whose phone number is already saved are skipped.</string>
     <string name="no_members_to_add">No members to add</string>
     <string name="skipped_count">%1$d skipped</string>
@@ -184,6 +184,51 @@
     <string name="issue_bad_gender">%1$s: gender “%2$s” wasn’t recognised, so it was left empty</string>
     <string name="issue_bad_birth_date">%1$s: date of birth “%2$s” wasn’t recognised, so it was left empty</string>
     <string name="issue_bad_join_date">%1$s: join date “%2$s” wasn’t recognised, so today was used</string>
+    <string name="issue_bad_start_date">%1$s: start date “%2$s” wasn’t recognised, so it was worked out from the rest</string>
+    <string name="issue_bad_end_date">%1$s: end date “%2$s” wasn’t recognised, so it was left empty</string>
+    <string name="issue_bad_amount">%1$s: amount “%2$s” isn’t a number, so it was left empty</string>
+    <string name="issue_no_end_date">%1$s: couldn’t tell when the plan ends, so they were added without one</string>
+    <string name="issue_end_before_start">%1$s: the plan ends before it starts, so they were added without one</string>
+    <string name="setup_step">Step %1$d of %2$d</string>
+    <string name="setup_plans_title">What do you sell?</string>
+    <string name="setup_plans_subtitle">Tick the plans your gym offers and enter what you charge for each.</string>
+    <string name="setup_plans_note">You can rename these, change prices or add more later in Plans.</string>
+    <string name="preset_monthly">Monthly</string>
+    <string name="preset_three_months">3 months</string>
+    <string name="preset_six_months">6 months</string>
+    <string name="preset_yearly">Yearly</string>
+    <string name="preset_trial">1-day trial</string>
+    <string name="plan_price_of">Price of %1$s</string>
+    <string name="setup_members_title">Bring in your members</string>
+    <string name="setup_members_subtitle">Already keep members in a register or a spreadsheet? Bring them in with their plans and dues, so Home is right from day one.</string>
+    <string name="setup_import_title">Import from a file</string>
+    <string name="setup_import_body">A CSV from Excel or Google Sheets, with each member’s plan, end date and what they owe.</string>
+    <string name="setup_later_title">I’ll add them later</string>
+    <string name="setup_later_body">Start with an empty gym and add members as they come in.</string>
+    <string name="setup_next_members">Next: members</string>
+    <string name="setup_last_step">Last step</string>
+    <string name="setup_per_month">%1$s a month</string>
+    <string name="buddy_name">Kettu, your setup helper</string>
+    <string name="buddy_next_tip">Show another tip</string>
+    <string name="buddy_plans_start">Hi! I’m Kettu. Type what you charge for each plan, and untick any you don’t sell.</string>
+    <string name="buddy_plans_going">Looking good! Fill in the rest, or untick what you don’t sell.</string>
+    <string name="buddy_plans_ready">All priced. Tap Add and we’ll move on to members!</string>
+    <string name="buddy_plans_missing">Every ticked plan needs a price. ₹0 works for a free one.</string>
+    <string name="buddy_plans_tip_trial">Run free trials? Tick the 1-day trial too.</string>
+    <string name="buddy_members">Got a register in Excel or Google Sheets? I’ll match each member’s plan and dues for you.</string>
+    <string name="buddy_members_tip">No file handy? Start empty and add members as they walk in.</string>
+    <string name="buddy_members_tip_columns">Only Name and Phone are needed. Plan, end date and dues are extras.</string>
+    <string name="buddy_done">Your gym is ready. Let’s get to work!</string>
+    <string name="setup_sample_title">Your file can look like this</string>
+    <string name="setup_sample_plan">Plan</string>
+    <string name="setup_done_title">You’re all set!</string>
+    <string name="setup_done_subtitle">Here’s what’s in your gym so far.</string>
+    <string name="setup_done_no_plans">No plans yet. Add them any time in Plans.</string>
+    <string name="setup_done_no_members">No members yet. Add them as they come in.</string>
+    <string name="go_to_home">Go to Home</string>
+    <string name="import_default_plan_name">Membership</string>
+    <string name="import_unmatched_plans">Not in your plans: %1$s. These members keep the plan name as written.</string>
+    <string name="import_member_plan">%1$s · till %2$s</string>
     <string name="camera_off_title">Camera access is off</string>
     <string name="camera_off_body">Allow camera access to take member photos. You can also turn it on in the phone’s Settings › Apps › Permissions.</string>
     <string name="allow_camera">Allow camera</string>
@@ -431,6 +476,22 @@
     <plurals name="delete_members_button">
         <item quantity="one">Delete %1$d member</item>
         <item quantity="other">Delete %1$d members</item>
+    </plurals>
+    <plurals name="setup_done_plans">
+        <item quantity="one">%1$d plan ready to sell</item>
+        <item quantity="other">%1$d plans ready to sell</item>
+    </plurals>
+    <plurals name="setup_done_members">
+        <item quantity="one">%1$d member brought in</item>
+        <item quantity="other">%1$d members brought in</item>
+    </plurals>
+    <plurals name="setup_add_plans">
+        <item quantity="one">Add %1$d plan</item>
+        <item quantity="other">Add %1$d plans</item>
+    </plurals>
+    <plurals name="import_with_plan">
+        <item quantity="one">%1$d with a plan</item>
+        <item quantity="other">%1$d with a plan</item>
     </plurals>
     <plurals name="members_ready">
         <item quantity="one">%1$d member ready to add</item>

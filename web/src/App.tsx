@@ -6,6 +6,7 @@ import { useGym, useMembership, useSession, GymProvider } from '@/data/session'
 import { useLiveChanges } from '@/data/live'
 import { SignIn } from '@/screens/SignIn'
 import { Onboarding } from '@/screens/Onboarding'
+import { setupRouter } from '@/screens/Setup'
 import { Layout } from '@/components/Layout'
 import { BrandMark } from '@/components/Brand'
 import { Button, Spinner } from '@/components/ui'
@@ -59,7 +60,10 @@ const router = createBrowserRouter(
   { basename: BASE },
 )
 
-/** Signed out → sign in; signed in with no gym → set one up or join; otherwise the app. */
+/**
+ * Signed out → sign in; signed in with no gym → set one up or join; an owner whose gym is new → its first
+ * steps; otherwise the app.
+ */
 export function App() {
   const session = useSession()
   const userId = session?.user.id
@@ -82,7 +86,7 @@ export function App() {
       }}
     >
       <Live gymId={membership.data.gym.id}>
-        <RouterProvider router={router} />
+        <RouterProvider router={membership.data.role === 'owner' && !membership.data.gym.set_up_at ? setupRouter : router} />
       </Live>
     </GymProvider>
   )

@@ -30,8 +30,21 @@ data class BulkRenewRoute(val memberIds: String) {
     val ids: Set<String> get() = memberIds.split(',').filter { it.isNotEmpty() }.toSet()
 }
 
+/** [duringSetup] finishes a new gym's first-time setup once the members are in. */
 @Serializable
-data object ImportMembersRoute
+data class ImportMembersRoute(val duringSetup: Boolean = false)
+
+/** A new gym's first-time setup, step one: the plans it sells. */
+@Serializable
+data object SetupPlansRoute
+
+/** A new gym's first-time setup, step two: bringing in its members. */
+@Serializable
+data object SetupMembersRoute
+
+/** The end of a new gym's first-time setup, with how many members were [added]. */
+@Serializable
+data class SetupDoneRoute(val added: Int = 0)
 
 /** First-run setup and, later, editing the gym's name and logo. */
 @Serializable

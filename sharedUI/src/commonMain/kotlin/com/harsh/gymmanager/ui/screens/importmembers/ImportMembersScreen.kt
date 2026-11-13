@@ -41,7 +41,11 @@ import com.harsh.gymmanager.ui.icons.MyGymIcons
 import com.harsh.gymmanager.ui.platform.rememberTextFilePicker
 import com.harsh.gymmanager.ui.platform.rememberFileSaver
 import com.harsh.gymmanager.ui.LocalSnackbar
+import com.harsh.gymmanager.domain.importing.MEMBERS_CSV_COLUMNS
+import com.harsh.gymmanager.domain.importing.MEMBERS_CSV_EXAMPLE
 import com.harsh.gymmanager.domain.importing.MEMBERS_TEMPLATE_FILE_NAME
+import com.harsh.gymmanager.presentation.formatRupees
+import com.harsh.gymmanager.ui.format.formatFull
 import com.harsh.gymmanager.domain.importing.membersCsvTemplate
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -55,9 +59,10 @@ private const val PREVIEW_LIMIT = 20
 
 @Composable
 fun ImportMembersScreen(onBack: () -> Unit, onImported: (Int) -> Unit) {
+    val defaultPlanName = stringResource(Res.string.import_default_plan_name)
     val deps = LocalAppDependencies.current
     val colors = MyGymTheme.colors
-    val vm = viewModel { ImportMembersViewModel(deps.importMembers) }
+    val vm = viewModel { ImportMembersViewModel(deps.importMembers, defaultPlanName) }
     val state by vm.state.collectAsStateWithLifecycle()
     val pickFile = rememberTextFilePicker(vm::onFilePicked)
     val snackbar = LocalSnackbar.current
@@ -83,7 +88,7 @@ fun ImportMembersScreen(onBack: () -> Unit, onImported: (Int) -> Unit) {
                         color = colors.inkMuted,
                     )
                     Text(
-                        "Name,Phone,Gender,Date of birth,Joined on,Notes\nRavi Kumar,98765 43210,M,15/08/1998,05/11/2026,Knee injury",
+                        "$MEMBERS_CSV_COLUMNS\n$MEMBERS_CSV_EXAMPLE",
                         Modifier
                             .fillMaxWidth()
                             .background(colors.surfaceSunken, MyGymRadius.fieldShape)
@@ -141,8 +146,17 @@ private fun ImportSummary(preview: ImportPreview) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
             Badge(pluralStringResource(Res.plurals.rows_count, preview.rowCount, preview.rowCount), BadgeTone.Expired, showDot = false)
+            if (preview.withPlanCount > 0) Badge(pluralStringResource(Res.plurals.import_with_plan, preview.withPlanCount, preview.withPlanCount), BadgeTone.Active)
             if (preview.skippedCount > 0) Badge(stringResource(Res.string.skipped_count, preview.skippedCount), BadgeTone.Due)
             if (preview.warningCount > 0) Badge(pluralStringResource(Res.plurals.warnings_count, preview.warningCount, preview.warningCount), BadgeTone.Expiring)
+        }
+    }
+    if (preview.unmatchedPlans.isNotEmpty()) {
+        MyGymCard {
+            Text(
+                stringResource(Res.string.import_unmatched_plans, preview.unmatchedPlans.joinToString(", ")),
+                style = MyGymTheme.typography.caption,
+            )
         }
     }
     if (preview.issues.isNotEmpty()) {
@@ -164,10 +178,26 @@ private fun ImportSummary(preview: ImportPreview) {
     if (preview.members.isNotEmpty()) {
         SectionHeader(stringResource(Res.string.members_to_add), Modifier.padding(top = MyGymSpace.md))
         MyGymCard {
-            preview.members.take(PREVIEW_LIMIT).forEach { member ->
-                Row {
-                    Text(member.name, Modifier.weight(1f), style = MyGymTheme.typography.body)
-                    Text(member.phone?.let(::formatPhone) ?: stringResource(Res.string.no_phone), style = MyGymTheme.typography.caption, color = colors.inkMuted)
+            preview.members.take(PREVIEW_LIMIT).forEach { imported ->
+                val member = imported.member
+                Column {
+                    Row {
+                        Text(member.name, Modifier.weight(1f), style = MyGymTheme.typography.body)
+                        Text(member.phone?.let(::formatPhone) ?: stringResource(Res.string.no_phone), style = MyGymTheme.typography.caption, color = colors.inkMuted)
+                    }
+                    imported.membership?.let { membership ->
+                        Row {
+                            Text(
+                                stringResource(Res.string.import_member_plan, membership.planName, membership.endDate.formatFull()),
+                                Modifier.weight(1f),
+                                style = MyGymTheme.typography.caption,
+                                color = colors.inkMuted,
+                            )
+                            if (imported.amountDue > 0) {
+                                Text(stringResource(Res.string.amount_due, formatRupees(imported.amountDue)), style = MyGymTheme.typography.caption, color = colors.statusDue)
+                            }
+                        }
+                    }
                 }
             }
             if (preview.members.size > PREVIEW_LIMIT) {
@@ -188,5 +218,10 @@ private fun ImportIssue.asString(): String {
         ImportIssueKind.BAD_GENDER -> stringResource(Res.string.issue_bad_gender, who, what)
         ImportIssueKind.BAD_BIRTH_DATE -> stringResource(Res.string.issue_bad_birth_date, who, what)
         ImportIssueKind.BAD_JOIN_DATE -> stringResource(Res.string.issue_bad_join_date, who, what)
+        ImportIssueKind.BAD_START_DATE -> stringResource(Res.string.issue_bad_start_date, who, what)
+        ImportIssueKind.BAD_END_DATE -> stringResource(Res.string.issue_bad_end_date, who, what)
+        ImportIssueKind.BAD_AMOUNT -> stringResource(Res.string.issue_bad_amount, who, what)
+        ImportIssueKind.NO_END_DATE -> stringResource(Res.string.issue_no_end_date, who)
+        ImportIssueKind.END_BEFORE_START -> stringResource(Res.string.issue_end_before_start, who)
     }
 }

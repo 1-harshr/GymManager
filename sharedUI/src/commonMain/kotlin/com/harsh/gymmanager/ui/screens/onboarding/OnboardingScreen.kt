@@ -142,7 +142,7 @@ private fun ChooseStep(vm: OnboardingViewModel, signedInAs: String, onSignOut: (
 
 /** One of the two ways in: a big tappable card with an icon, what it is and who it's for. */
 @Composable
-private fun ChoiceCard(icon: ImageVector, title: String, body: String, onClick: () -> Unit) {
+internal fun ChoiceCard(icon: ImageVector, title: String, body: String, onClick: () -> Unit) {
     val colors = MyGymTheme.colors
     MyGymCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.lg)) {

@@ -5,6 +5,8 @@ import com.harsh.gymmanager.data.local.entity.MemberSummaryView
 import com.harsh.gymmanager.data.mapper.toDomain
 import com.harsh.gymmanager.data.mapper.toEntity
 import com.harsh.gymmanager.domain.EXPIRING_SOON_DAYS
+import com.harsh.gymmanager.domain.OverpaymentException
+import com.harsh.gymmanager.domain.importing.ImportedMember
 import com.harsh.gymmanager.domain.model.Member
 import com.harsh.gymmanager.domain.model.MemberSummary
 import com.harsh.gymmanager.domain.repository.MemberRepository
@@ -43,9 +45,23 @@ class MemberRepositoryImpl(
         return dao.insert(member.copy(id = "").toEntity(createdAt = now, updatedAt = now)).toString()
     }
 
-    override suspend fun addMembers(members: List<Member>): List<String> {
+    override suspend fun importMembers(members: List<ImportedMember>): Int {
+        members.forEach { (_, membership, payment) ->
+            if (membership != null && payment != null && payment.amount > membership.amountCharged) {
+                throw OverpaymentException(membership.amountCharged)
+            }
+        }
         val now = clock.now()
-        return dao.insertAll(members.map { it.copy(id = "").toEntity(createdAt = now, updatedAt = now) }).map(Long::toString)
+        dao.insertAllWithMemberships(
+            members.map { (member, membership, payment) ->
+                Triple(
+                    member.copy(id = "").toEntity(createdAt = now, updatedAt = now),
+                    membership?.copy(id = "", memberId = "")?.toEntity(createdAt = now),
+                    payment?.takeIf { membership != null }?.copy(id = "", membershipId = "")?.toEntity(createdAt = now),
+                )
+            },
+        )
+        return members.size
     }
 
     override suspend fun getMembers(ids: List<String>): List<Member> = dao.getByIds(ids.map(String::toLong)).map { it.toDomain() }

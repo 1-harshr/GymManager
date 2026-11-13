@@ -11,6 +11,8 @@ export interface Gym {
   address: string | null
   logo_path: string | null
   timezone: string
+  /** When the owner finished or skipped first-time setup; null until then. */
+  set_up_at: string | null
 }
 
 /** The signed-in person's place in their gym. */

@@ -15,6 +15,8 @@ data class GymMembership(
     val role: StaffRole,
     /** What they called themselves when they set up or joined the gym. */
     val yourName: String?,
+    /** False until the owner has been through first-time setup: plans, then members. */
+    val isSetUp: Boolean = true,
 ) {
     val isOwner: Boolean get() = role == StaffRole.OWNER
 }

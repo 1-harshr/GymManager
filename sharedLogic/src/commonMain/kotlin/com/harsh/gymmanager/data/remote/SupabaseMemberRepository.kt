@@ -1,5 +1,6 @@
 package com.harsh.gymmanager.data.remote
 
+import com.harsh.gymmanager.domain.importing.ImportedMember
 import com.harsh.gymmanager.domain.model.Member
 import com.harsh.gymmanager.domain.model.MemberSummary
 import com.harsh.gymmanager.domain.repository.MemberRepository
@@ -14,6 +15,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.time.Clock
@@ -84,11 +86,13 @@ internal class SupabaseMemberRepository(
     }
 
     /** One request, so either all are added or none. */
-    override suspend fun addMembers(members: List<Member>): List<String> {
-        if (members.isEmpty()) return emptyList()
-        val gymId = gym.gymId()
+    override suspend fun importMembers(members: List<ImportedMember>): Int {
+        if (members.isEmpty()) return 0
         return write {
-            this.members.insert(members.map { it.toRow(gymId, photo = null) }) { select(Columns.raw("id")) }.decodeList<IdRow>().map { it.id }
+            supabase.postgrest.rpc(
+                "import_members",
+                buildJsonObject { put("items", buildJsonArray { members.forEach { add(it.toItem()) } }) },
+            ).decodeAs<Int>()
         }
     }
 
@@ -146,6 +150,32 @@ internal class SupabaseMemberRepository(
      * [gymId] only for a new member; an update leaves the gym as it is. [photo] is where the photo is
      * kept online. Blank text is stored as nothing.
      */
+    private fun ImportedMember.toItem(): JsonObject = buildJsonObject {
+        member.toRow(gymId = null, photo = null).forEach { (key, value) -> put(key, value) }
+        val membership = membership ?: return@buildJsonObject
+        put(
+            "membership",
+            buildJsonObject {
+                put("plan_id", membership.planId)
+                put("plan_name", membership.planName.trim())
+                put("start_date", membership.startDate.toString())
+                put("end_date", membership.endDate.toString())
+                put("price", membership.price)
+                put("discount", membership.discount)
+                if (payment != null) {
+                    put(
+                        "payment",
+                        buildJsonObject {
+                            put("amount", payment.amount)
+                            put("mode", payment.mode.name)
+                            put("paid_on", payment.paidOn.toString())
+                        },
+                    )
+                }
+            },
+        )
+    }
+
     private fun Member.toRow(gymId: String?, photo: String?): JsonObject = buildJsonObject {
         gymId?.let { put("gym_id", it) }
         put("name", name.trim())

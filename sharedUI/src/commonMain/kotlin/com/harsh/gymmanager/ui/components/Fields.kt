@@ -42,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -92,6 +94,8 @@ fun MyGymTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     /** Called when the keyboard's Done is pressed, after it closes. */
     onDone: () -> Unit = {},
+    /** For a field whose row already says what it is: [label] is then only read out by screen readers. */
+    hideLabel: Boolean = false,
 ) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
@@ -99,8 +103,9 @@ fun MyGymTextField(
     val focusManager = LocalFocusManager.current
     val focused by interaction.collectIsFocusedAsState()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FieldLabel(label, optional)
+        if (!hideLabel) FieldLabel(label, optional)
         BasicTextField(
+            modifier = if (hideLabel) Modifier.semantics { contentDescription = label } else Modifier,
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,

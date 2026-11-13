@@ -94,7 +94,7 @@ class DefaultAppDependencies(
         ObserveMemberDetailUseCase(memberRepository, membershipRepository, clock, timeZone)
     }
     override val bulkRenew by lazy { BulkRenewUseCase(memberRepository, membershipRepository, clock, timeZone) }
-    override val importMembers by lazy { ImportMembersUseCase(memberRepository, clock, timeZone) }
+    override val importMembers by lazy { ImportMembersUseCase(memberRepository, planRepository, clock, timeZone) }
     override val settingsUseCases by lazy { SettingsUseCases(settingsRepository) }
     override val observeDashboard by lazy { ObserveDashboardUseCase(memberRepository, paymentRepository, clock, timeZone) }
     override val messaging by lazy {

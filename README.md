@@ -25,7 +25,11 @@ counts of active, expiring and expired members, the total still owed, who's in t
 ### Members
 Each member has a profile with a photo, contact details, notes and their full history of memberships and
 payments. You can search by name or phone, filter by status (active, expiring, expired, owing, no plan) and
-switch between a list and a grid. A whole member list can be brought in from a CSV file.
+switch between a list and a grid. A whole member list can be brought in from a CSV file, each member with
+their current plan, end date and what they still owe, so they come in already active, expiring, expired or owing.
+
+A new gym's owner is walked through this before Home first opens: tick and price the usual plans, then import
+members or start without them. Both steps can be skipped.
 
 ### Plans, memberships and payments
 Set up what the gym sells (a monthly plan, three months, a one-day trial) and sell or renew a membership in a few

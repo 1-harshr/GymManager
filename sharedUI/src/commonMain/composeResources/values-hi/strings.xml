@@ -165,7 +165,7 @@
     <string name="import_members">सदस्य जोड़ें</string>
     <string name="from_csv">CSV फ़ाइल से</string>
     <string name="import_intro_title">स्प्रेडशीट से सदस्य लाएँ</string>
-    <string name="import_intro_body">टेम्पलेट डाउनलोड करें, Excel या Google Sheets में हर पंक्ति में एक सदस्य भरें, फिर उसे CSV के रूप में सेव या डाउनलोड करके नीचे चुनें। सिर्फ़ नाम ज़रूरी है।</string>
+    <string name="import_intro_body">टेम्पलेट डाउनलोड करें, Excel या Google Sheets में हर पंक्ति में एक सदस्य भरें, फिर उसे CSV के रूप में सेव या डाउनलोड करके नीचे चुनें। सिर्फ़ नाम ज़रूरी है। प्लान, खत्म होने की तारीख और बकाया भी भरें, तो सदस्य सक्रिय, जल्द खत्म, खत्म या बकाया वाले के रूप में आएँगे; बकाया न भरें तो प्लान का पूरा भुगतान माना जाएगा।</string>
     <string name="import_intro_note">तारीख में पहले दिन पढ़ा जाता है, यानी 05/11/2026 का मतलब 5 नवंबर। जिनका फ़ोन नंबर पहले से सेव है, उन्हें छोड़ दिया जाएगा।</string>
     <string name="no_members_to_add">जोड़ने के लिए कोई सदस्य नहीं</string>
     <string name="skipped_count">%1$d छोड़े गए</string>
@@ -184,6 +184,51 @@
     <string name="issue_bad_gender">%1$s: लिंग “%2$s” समझ नहीं आया, इसलिए खाली छोड़ा गया</string>
     <string name="issue_bad_birth_date">%1$s: जन्म तिथि “%2$s” समझ नहीं आई, इसलिए खाली छोड़ी गई</string>
     <string name="issue_bad_join_date">%1$s: जुड़ने की तारीख “%2$s” समझ नहीं आई, इसलिए आज की तारीख ली गई</string>
+    <string name="issue_bad_start_date">%1$s: शुरू होने की तारीख “%2$s” समझ नहीं आई, इसलिए बाकी जानकारी से निकाली गई</string>
+    <string name="issue_bad_end_date">%1$s: खत्म होने की तारीख “%2$s” समझ नहीं आई, इसलिए खाली छोड़ी गई</string>
+    <string name="issue_bad_amount">%1$s: रकम “%2$s” संख्या नहीं है, इसलिए खाली छोड़ी गई</string>
+    <string name="issue_no_end_date">%1$s: प्लान कब खत्म होगा यह पता नहीं चला, इसलिए बिना प्लान के जोड़ा गया</string>
+    <string name="issue_end_before_start">%1$s: प्लान शुरू होने से पहले ही खत्म हो रहा है, इसलिए बिना प्लान के जोड़ा गया</string>
+    <string name="setup_step">चरण %1$d / %2$d</string>
+    <string name="setup_plans_title">आप क्या बेचते हैं?</string>
+    <string name="setup_plans_subtitle">आपके जिम के प्लान चुनें और हर एक की फ़ीस भरें।</string>
+    <string name="setup_plans_note">इनके नाम, दाम या नए प्लान बाद में प्लान में बदल या जोड़ सकते हैं।</string>
+    <string name="preset_monthly">मासिक</string>
+    <string name="preset_three_months">3 महीने</string>
+    <string name="preset_six_months">6 महीने</string>
+    <string name="preset_yearly">सालाना</string>
+    <string name="preset_trial">1 दिन ट्रायल</string>
+    <string name="plan_price_of">%1$s की कीमत</string>
+    <string name="setup_members_title">अपने सदस्य लाएँ</string>
+    <string name="setup_members_subtitle">सदस्य रजिस्टर या स्प्रेडशीट में रखते हैं? उन्हें उनके प्लान और बकाया के साथ लाएँ, ताकि होम पहले दिन से सही दिखे।</string>
+    <string name="setup_import_title">फ़ाइल से लाएँ</string>
+    <string name="setup_import_body">Excel या Google Sheets से CSV, जिसमें हर सदस्य का प्लान, खत्म होने की तारीख और बकाया हो।</string>
+    <string name="setup_later_title">बाद में जोड़ें</string>
+    <string name="setup_later_body">खाली जिम से शुरू करें और सदस्य आते-आते जोड़ें।</string>
+    <string name="setup_next_members">अगला: सदस्य</string>
+    <string name="setup_last_step">आखिरी चरण</string>
+    <string name="setup_per_month">%1$s प्रति माह</string>
+    <string name="buddy_name">केटू, आपका सेटअप साथी</string>
+    <string name="buddy_next_tip">एक और सुझाव दिखाएँ</string>
+    <string name="buddy_plans_start">नमस्ते! मैं केटू हूँ। हर प्लान की कीमत लिखें, और जो नहीं बेचते उसका टिक हटा दें।</string>
+    <string name="buddy_plans_going">बढ़िया! बाकी की कीमत भरें, या जो नहीं बेचते उसका टिक हटा दें।</string>
+    <string name="buddy_plans_ready">सबकी कीमत भर गई। जोड़ें दबाएँ, फिर सदस्यों पर चलते हैं!</string>
+    <string name="buddy_plans_missing">हर टिक किए प्लान की कीमत चाहिए। मुफ़्त प्लान के लिए ₹0 लिखें।</string>
+    <string name="buddy_plans_tip_trial">फ्री ट्रायल देते हैं? 1 दिन ट्रायल भी टिक करें।</string>
+    <string name="buddy_members">सदस्य Excel या Google Sheets में हैं? मैं हर सदस्य का प्लान और बकाया मिला दूँगा।</string>
+    <string name="buddy_members_tip">फ़ाइल नहीं है? खाली शुरू करें और सदस्य आते-आते जोड़ें।</string>
+    <string name="buddy_members_tip_columns">सिर्फ़ नाम और फ़ोन ज़रूरी हैं। प्लान, तारीख और बकाया अपनी मर्ज़ी से।</string>
+    <string name="buddy_done">आपका जिम तैयार है। चलिए काम शुरू करें!</string>
+    <string name="setup_sample_title">आपकी फ़ाइल ऐसी दिख सकती है</string>
+    <string name="setup_sample_plan">प्लान</string>
+    <string name="setup_done_title">सब तैयार है!</string>
+    <string name="setup_done_subtitle">अब तक आपके जिम में यह है।</string>
+    <string name="setup_done_no_plans">अभी कोई प्लान नहीं। प्लान में कभी भी जोड़ें।</string>
+    <string name="setup_done_no_members">अभी कोई सदस्य नहीं। आते-आते जोड़ें।</string>
+    <string name="go_to_home">होम पर जाएँ</string>
+    <string name="import_default_plan_name">सदस्यता</string>
+    <string name="import_unmatched_plans">ये आपके प्लान में नहीं हैं: %1$s। इन सदस्यों का प्लान नाम जैसा लिखा है वैसा ही रहेगा।</string>
+    <string name="import_member_plan">%1$s · %2$s तक</string>
     <string name="camera_off_title">कैमरा की अनुमति बंद है</string>
     <string name="camera_off_body">सदस्यों की फ़ोटो लेने के लिए कैमरा की अनुमति दें। आप इसे फ़ोन की सेटिंग्स › ऐप्स › अनुमतियाँ में भी चालू कर सकते हैं।</string>
     <string name="allow_camera">कैमरा की अनुमति दें</string>
@@ -431,6 +476,22 @@
     <plurals name="delete_members_button">
         <item quantity="one">%1$d सदस्य हटाएँ</item>
         <item quantity="other">%1$d सदस्य हटाएँ</item>
+    </plurals>
+    <plurals name="setup_done_plans">
+        <item quantity="one">%1$d प्लान बिक्री के लिए तैयार</item>
+        <item quantity="other">%1$d प्लान बिक्री के लिए तैयार</item>
+    </plurals>
+    <plurals name="setup_done_members">
+        <item quantity="one">%1$d सदस्य जोड़ा गया</item>
+        <item quantity="other">%1$d सदस्य जोड़े गए</item>
+    </plurals>
+    <plurals name="setup_add_plans">
+        <item quantity="one">%1$d प्लान जोड़ें</item>
+        <item quantity="other">%1$d प्लान जोड़ें</item>
+    </plurals>
+    <plurals name="import_with_plan">
+        <item quantity="one">%1$d प्लान के साथ</item>
+        <item quantity="other">%1$d प्लान के साथ</item>
     </plurals>
     <plurals name="members_ready">
         <item quantity="one">%1$d सदस्य जोड़ने के लिए तैयार</item>

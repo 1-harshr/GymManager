@@ -1,6 +1,7 @@
 package com.harsh.gymmanager.domain.repository
 
 import com.harsh.gymmanager.domain.EXPIRING_SOON_DAYS
+import com.harsh.gymmanager.domain.importing.ImportedMember
 import com.harsh.gymmanager.domain.model.Member
 import com.harsh.gymmanager.domain.model.MemberSummary
 import kotlinx.coroutines.flow.Flow
@@ -20,8 +21,8 @@ interface MemberRepository {
 
     suspend fun addMember(member: Member): String
 
-    /** Adds all of [members] in one transaction; returns their ids. */
-    suspend fun addMembers(members: List<Member>): List<String>
+    /** Adds all of [members], each with any membership and payment they come with, all or nothing; returns how many. */
+    suspend fun importMembers(members: List<ImportedMember>): Int
 
     suspend fun getMembers(ids: List<String>): List<Member>
 

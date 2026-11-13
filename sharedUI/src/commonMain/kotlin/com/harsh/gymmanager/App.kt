@@ -63,6 +63,9 @@ import com.harsh.gymmanager.domain.model.ThemeMode
 import com.harsh.gymmanager.navigation.BulkRenewRoute
 import com.harsh.gymmanager.navigation.GymProfileRoute
 import com.harsh.gymmanager.navigation.ImportMembersRoute
+import com.harsh.gymmanager.navigation.SetupDoneRoute
+import com.harsh.gymmanager.navigation.SetupMembersRoute
+import com.harsh.gymmanager.navigation.SetupPlansRoute
 import com.harsh.gymmanager.navigation.MainRoute
 import com.harsh.gymmanager.navigation.MemberDetailRoute
 import com.harsh.gymmanager.navigation.MemberEditRoute
@@ -94,6 +97,9 @@ import com.harsh.gymmanager.ui.platform.SystemBarsFor
 import com.harsh.gymmanager.ui.platform.rebuildUiOnLanguageChange
 import com.harsh.gymmanager.ui.screens.bulkrenew.BulkRenewScreen
 import com.harsh.gymmanager.ui.screens.importmembers.ImportMembersScreen
+import com.harsh.gymmanager.ui.screens.setup.SetupDoneScreen
+import com.harsh.gymmanager.ui.screens.setup.SetupMembersScreen
+import com.harsh.gymmanager.ui.screens.setup.SetupPlansScreen
 import com.harsh.gymmanager.ui.screens.main.MainScreen
 import com.harsh.gymmanager.ui.screens.memberdetail.MemberDetailScreen
 import com.harsh.gymmanager.ui.screens.memberedit.MemberEditScreen
@@ -274,7 +280,10 @@ fun App(
                                                 LocalGymRole provides membership.membership.role,
                                                 LocalGymRepository provides gymRepository,
                                             ) {
-                                                AppContent(dependencies, settings, settingsVm, authState, onSignOut = signOut, hasCloudGym = true)
+                                                AppContent(
+                                                    dependencies, settings, settingsVm, authState, onSignOut = signOut, hasCloudGym = true,
+                                                    needsSetup = membership.membership.isOwner && !membership.membership.isSetUp,
+                                                )
                                             }
                                         }
                                     }
@@ -303,13 +312,28 @@ private fun AppContent(
     onSignOut: () -> Unit = {},
     /** The gym is set up online, so the phone's own first-run setup is skipped. */
     hasCloudGym: Boolean = false,
+    /** A new gym's owner hasn't added plans and members yet, so that comes before Home. */
+    needsSetup: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val nav = rememberNavController()
     fun toast(res: StringResource) = scope.launch { snackbar.showSnackbar(getString(res)) }
     fun toast(res: PluralStringResource, count: Int) = scope.launch { snackbar.showSnackbar(getPluralString(res, count, count)) }
-    val startDestination: Any = remember { if (settings.gym == null && !hasCloudGym) GymProfileRoute else MainRoute }
+    val startDestination: Any = remember {
+        when {
+            needsSetup -> SetupPlansRoute
+            settings.gym == null && !hasCloudGym -> GymProfileRoute
+            else -> MainRoute
+        }
+    }
+    val gymRepository = LocalGymRepository.current
+    // Best effort: if it doesn't reach the gym online, setup is simply offered again next time.
+    fun finishSetup(added: Int) {
+        scope.launch { runCatching { gymRepository?.finishSetup() } }
+        nav.navigate(SetupDoneRoute(added)) { popUpTo(nav.graph.id) { inclusive = true } }
+    }
+    fun leaveSetup() = nav.navigate(MainRoute) { popUpTo(nav.graph.id) { inclusive = true } }
     val whatsApp = viewModel { WhatsAppPromptViewModel(dependencies.messaging, dependencies.whatsApp) }
     val whatsAppPrompt by whatsApp.prompt.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -362,7 +386,7 @@ private fun AppContent(
                                     onOpenPlan = { nav.navigate(PlanEditRoute(it)) },
                                     onOpenSettings = { nav.navigate(SettingsRoute) },
                                     onBulkRenew = { nav.navigate(BulkRenewRoute(it)) },
-                                    onImportMembers = { nav.navigate(ImportMembersRoute) },
+                                    onImportMembers = { nav.navigate(ImportMembersRoute()) },
                                     onOpenReminders = { nav.navigate(RemindersRoute) },
                                     onOpenInbox = { nav.navigate(InboxRoute) },
                                     onOpenAttendance = { nav.navigate(AttendanceRoute) },
@@ -397,11 +421,43 @@ private fun AppContent(
                                 )
                             }
                         }
-                        composable<ImportMembersRoute> {
+                        composable<ImportMembersRoute> { entry ->
                             Destination {
+                                val duringSetup = entry.toRoute<ImportMembersRoute>().duringSetup
                                 ImportMembersScreen(
                                     onBack = { nav.popBackStack() },
-                                    onImported = { count -> nav.popBackStack(); toast(Res.plurals.msg_added, count) },
+                                    onImported = { count ->
+                                        if (duringSetup) {
+                                            finishSetup(count)
+                                        } else {
+                                            nav.popBackStack()
+                                            toast(Res.plurals.msg_added, count)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        composable<SetupPlansRoute> {
+                            Destination {
+                                SetupPlansScreen(
+                                    onDone = { nav.navigate(SetupMembersRoute) { popUpTo<SetupPlansRoute> { inclusive = true } } },
+                                )
+                            }
+                        }
+                        composable<SetupMembersRoute> {
+                            Destination {
+                                SetupMembersScreen(
+                                    onImport = { nav.navigate(ImportMembersRoute(duringSetup = true)) },
+                                    onLater = { finishSetup(0) },
+                                )
+                            }
+                        }
+                        composable<SetupDoneRoute> { entry ->
+                            Destination {
+                                SetupDoneScreen(
+                                    added = entry.toRoute<SetupDoneRoute>().added,
+                                    onHome = ::leaveSetup,
+                                    onAddMember = { leaveSetup(); nav.navigate(MemberEditRoute()) },
                                 )
                             }
                         }

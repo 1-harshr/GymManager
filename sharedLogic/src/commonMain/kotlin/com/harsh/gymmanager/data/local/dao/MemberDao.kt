@@ -3,9 +3,12 @@ package com.harsh.gymmanager.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.harsh.gymmanager.data.local.entity.MemberEntity
 import com.harsh.gymmanager.data.local.entity.MemberSummaryView
+import com.harsh.gymmanager.data.local.entity.MembershipEntity
+import com.harsh.gymmanager.data.local.entity.PaymentEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -15,9 +18,22 @@ interface MemberDao {
     @Insert
     suspend fun insert(member: MemberEntity): Long
 
-    /** Inserts all rows in one transaction. */
     @Insert
-    suspend fun insertAll(members: List<MemberEntity>): List<Long>
+    suspend fun insertMembership(membership: MembershipEntity): Long
+
+    @Insert
+    suspend fun insertPayment(payment: PaymentEntity): Long
+
+    /** Saves each member with their membership and its first payment, if any, all or nothing. */
+    @Transaction
+    suspend fun insertAllWithMemberships(items: List<Triple<MemberEntity, MembershipEntity?, PaymentEntity?>>) {
+        for ((member, membership, payment) in items) {
+            val memberId = insert(member)
+            if (membership == null) continue
+            val membershipId = insertMembership(membership.copy(memberId = memberId))
+            if (payment != null) insertPayment(payment.copy(membershipId = membershipId))
+        }
+    }
 
     @Update
     suspend fun update(member: MemberEntity)

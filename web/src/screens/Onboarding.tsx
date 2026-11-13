@@ -51,7 +51,7 @@ export function Onboarding({ account }: { account: string }) {
   )
 }
 
-function Choice({ icon: Icon, title, body, onClick }: { icon: typeof Dumbbell; title: string; body: string; onClick: () => void }) {
+export function Choice({ icon: Icon, title, body, onClick }: { icon: typeof Dumbbell; title: string; body: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="group flex w-full items-center gap-4 rounded-card bg-surface p-5 text-left transition hover:ring-1 hover:ring-line active:scale-[0.99]">
       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-on-accent-soft">

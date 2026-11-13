@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -67,7 +68,7 @@ internal class SupabaseGymRepository(
     private suspend fun load(userId: String) {
         _membership.value = try {
             val row = supabase.postgrest.from("gym_staff")
-                .select(Columns.raw("gym_id, user_id, role, name, joined_at, gyms(name, address, logo_path)")) {
+                .select(Columns.raw("gym_id, user_id, role, name, joined_at, gyms(name, address, logo_path, set_up_at)")) {
                     filter { eq("user_id", userId) }
                 }
                 .decodeSingleOrNull<StaffRow>()
@@ -82,6 +83,7 @@ internal class SupabaseGymRepository(
                         gymLogo = row.gym.logoPath,
                         role = row.role.toStaffRole(),
                         yourName = row.name,
+                        isSetUp = row.gym.setUpAt != null,
                     ),
                 )
             }
@@ -115,6 +117,13 @@ internal class SupabaseGymRepository(
             },
         )
         refresh()
+    }
+
+    override suspend fun finishSetup() = explained {
+        supabase.postgrest.rpc("finish_gym_setup")
+        _membership.update { state ->
+            if (state is MembershipState.Member) state.copy(membership = state.membership.copy(isSetUp = true)) else state
+        }
     }
 
     override suspend fun updateGym(name: String, address: String?, logoPath: String?) = explained {
@@ -264,6 +273,7 @@ internal class SupabaseGymRepository(
         val name: String,
         val address: String? = null,
         @SerialName("logo_path") val logoPath: String? = null,
+        @SerialName("set_up_at") val setUpAt: String? = null,
     )
 
     @Serializable

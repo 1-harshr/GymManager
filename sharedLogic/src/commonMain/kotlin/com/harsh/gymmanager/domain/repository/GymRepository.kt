@@ -59,6 +59,9 @@ interface GymRepository {
     /** Joins the gym that issued [code], as the role the invite was made for. */
     suspend fun joinGym(code: String, yourName: String)
 
+    /** Owner only: first-time setup is done, or skipped, so it isn't offered again. */
+    suspend fun finishSetup()
+
     /** Owner only. [logoPath] is a logo picked on this phone, the one the gym already has, or null for none. */
     suspend fun updateGym(name: String, address: String?, logoPath: String?)
 

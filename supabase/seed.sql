@@ -36,9 +36,10 @@ from auth.users u;
 
 -- Gyms and staff -----------------------------------------------------------------------------------
 
-insert into public.gyms (id, name, address) values
-  ('a0000000-0000-4000-8000-00000000000a', 'Iron Temple Gym', 'Main Road, Ranchi'),
-  ('b0000000-0000-4000-8000-00000000000b', 'Shakti Fitness', 'Lalpur, Ranchi');
+-- Both are already set up, so signing in to them opens Home rather than first-time setup.
+insert into public.gyms (id, name, address, set_up_at) values
+  ('a0000000-0000-4000-8000-00000000000a', 'Iron Temple Gym', 'Main Road, Ranchi', now()),
+  ('b0000000-0000-4000-8000-00000000000b', 'Shakti Fitness', 'Lalpur, Ranchi', now());
 
 insert into public.gym_staff (gym_id, user_id, role, name) values
   ('a0000000-0000-4000-8000-00000000000a', 'a1000000-0000-4000-8000-000000000001', 'owner', 'Harsh'),

@@ -28,7 +28,11 @@ sealed interface ImportMembersEvent {
     data class Imported(val count: Int) : ImportMembersEvent
 }
 
-class ImportMembersViewModel(private val importMembers: ImportMembersUseCase) : ViewModel() {
+/** [defaultPlanName] names, in the app's language, a plan the file gives no name for. */
+class ImportMembersViewModel(
+    private val importMembers: ImportMembersUseCase,
+    private val defaultPlanName: String,
+) : ViewModel() {
     private val _state = MutableStateFlow(ImportMembersUiState())
     val state: StateFlow<ImportMembersUiState> = _state.asStateFlow()
 
@@ -43,7 +47,7 @@ class ImportMembersViewModel(private val importMembers: ImportMembersUseCase) : 
         }
         _state.update { ImportMembersUiState(fileName = name, isReading = true) }
         viewModelScope.launch {
-            importMembers.preview(text)
+            importMembers.preview(text, defaultPlanName)
                 .onSuccess { preview -> _state.update { it.copy(isReading = false, preview = preview) } }
                 .onFailure { e -> _state.update { it.copy(isReading = false, errorMessage = e.toUiMessage()) } }
         }
