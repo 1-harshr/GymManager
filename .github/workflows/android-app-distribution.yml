@@ -73,6 +73,11 @@ jobs:
             echo "::error::Missing ANDROID_KEYSTORE_BASE64 secret or VITE_SUPABASE_URL variable; see the top of this workflow."
             exit 1
           fi
+          # Google is the only way in while phone sign-in is off, so a build without it would lock testers out.
+          if [ -z "$GOOGLE_WEB_CLIENT_ID" ] && [ "$PHONE_SIGN_IN" != "true" ]; then
+            echo "::error::Missing GOOGLE_WEB_CLIENT_ID variable; without it the app has no way to sign in."
+            exit 1
+          fi
           echo "$KEYSTORE_BASE64" | base64 --decode > upload.jks
           cat > local.properties <<EOF
           sdk.dir=$ANDROID_HOME

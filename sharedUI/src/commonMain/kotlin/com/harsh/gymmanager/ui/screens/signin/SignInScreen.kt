@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.buildAnnotatedString
@@ -152,8 +153,8 @@ private fun PhoneStep(state: SignInUiState, vm: SignInViewModel, onTryDemo: (() 
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     val identity = rememberIdentitySignIn()
-    // Phone sign-in is off for this release, but a build with no other way in keeps it.
-    val offersPhone = SignInConfig.PHONE || identity.providers.isEmpty()
+    // Phone sign-in is off for this release; only a build that turns it on (signin.phone) shows it.
+    val offersPhone = SignInConfig.PHONE
     Column(Modifier.fillMaxSize().background(BrandClay)) {
         // The hero takes whatever the sheet doesn't need, and scrolls if the keyboard squeezes it.
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -191,7 +192,9 @@ private fun PhoneStep(state: SignInUiState, vm: SignInViewModel, onTryDemo: (() 
 @Composable
 private fun FinePrint() {
     val colors = MyGymTheme.colors
-    val links = TextLinkStyles(SpanStyle(color = colors.ink, textDecoration = TextDecoration.Underline))
+    // Small and faint: it's there for anyone who looks, without pulling the eye from the buttons above.
+    val faint = colors.inkMuted.copy(alpha = 0.7f)
+    val links = TextLinkStyles(SpanStyle(color = faint, textDecoration = TextDecoration.Underline))
     val lead = stringResource(Res.string.signin_consent_lead)
     val privacy = stringResource(Res.string.signin_consent_link)
     val webLead = stringResource(Res.string.signin_web_lead)
@@ -203,7 +206,13 @@ private fun FinePrint() {
         withLink(LinkAnnotation.Url(WEB_APP_URL, links)) { append(web) }
         append(".")
     }
-    Text(text, Modifier.fillMaxWidth(), style = MyGymTheme.typography.caption, color = colors.inkMuted, textAlign = TextAlign.Center)
+    Text(
+        text,
+        Modifier.fillMaxWidth().padding(horizontal = MyGymSpace.lg),
+        style = MyGymTheme.typography.caption.copy(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal),
+        color = faint,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /**
