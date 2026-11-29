@@ -10,6 +10,12 @@ reminders and receipts without retyping anything. It runs on Android, iOS and th
 gym online.
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.harsh.gymmanager">
+    <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="80" alt="Get it on Google Play">
+  </a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/home.png" width="200" alt="Home: this month's collections, members by status, who's here today and recent payments">
   <img src="docs/screenshots/members.png" width="200" alt="Members: search and filter by status, with what each member owes">
   <img src="docs/screenshots/member.png" width="200" alt="A member's page: their membership, dues, check-in and history">
