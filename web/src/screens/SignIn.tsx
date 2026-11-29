@@ -174,7 +174,7 @@ export function SignIn() {
         {/* On a phone the clay panel is hidden, so the app gets its own quiet line by the policy. */}
         <div className="mx-auto mt-6 flex flex-col items-center gap-3">
           <PlayBadge small className="lg:hidden" />
-          <a href={PRIVACY_URL} className="text-caption text-muted underline underline-offset-2">
+          <a href={PRIVACY_URL} className="text-[11px] leading-4 text-muted/70 underline underline-offset-2 transition hover:text-muted">
             Privacy policy and terms
           </a>
         </div>
