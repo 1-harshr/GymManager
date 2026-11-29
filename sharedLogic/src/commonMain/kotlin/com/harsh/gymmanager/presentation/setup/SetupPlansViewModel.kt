@@ -51,8 +51,11 @@ sealed interface SetupPlansEvent {
     data object Done : SetupPlansEvent
 }
 
-/** First-time setup, step one: pick from [PlanPreset] and price them. */
-class SetupPlansViewModel(private val plans: PlanUseCases) : ViewModel() {
+/**
+ * First-time setup, step one: pick from [PlanPreset] and price them. [replay] offers the presets
+ * even when the gym has plans already, for testing setup again.
+ */
+class SetupPlansViewModel(private val plans: PlanUseCases, replay: Boolean = false) : ViewModel() {
     private val _state = MutableStateFlow(SetupPlansUiState())
     val state: StateFlow<SetupPlansUiState> = _state.asStateFlow()
 
@@ -62,7 +65,7 @@ class SetupPlansViewModel(private val plans: PlanUseCases) : ViewModel() {
     init {
         // Coming back to setup after adding plans goes straight on to members.
         viewModelScope.launch {
-            val existing = runCatching { plans.observePlans().first() }.getOrDefault(emptyList())
+            val existing = if (replay) emptyList() else runCatching { plans.observePlans().first() }.getOrDefault(emptyList())
             if (existing.isNotEmpty()) eventChannel.send(SetupPlansEvent.Done) else _state.update { it.copy(isLoading = false) }
         }
     }

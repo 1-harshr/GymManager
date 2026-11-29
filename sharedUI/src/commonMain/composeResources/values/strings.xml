@@ -206,6 +206,9 @@
     <string name="setup_later_title">I’ll add them later</string>
     <string name="setup_later_body">Start with an empty gym and add members as they come in.</string>
     <string name="setup_next_members">Next: members</string>
+    <string name="section_developer">Developer</string>
+    <string name="replay_setup">Replay gym setup</string>
+    <string name="replay_setup_body">Walks through a new gym’s setup again. Plans you add there are real, so delete them after.</string>
     <string name="setup_last_step">Last step</string>
     <string name="setup_per_month">%1$s a month</string>
     <string name="buddy_name">Kettu, your setup helper</string>

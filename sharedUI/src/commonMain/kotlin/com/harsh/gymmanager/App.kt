@@ -322,7 +322,7 @@ private fun AppContent(
     fun toast(res: PluralStringResource, count: Int) = scope.launch { snackbar.showSnackbar(getPluralString(res, count, count)) }
     val startDestination: Any = remember {
         when {
-            needsSetup -> SetupPlansRoute
+            needsSetup -> SetupPlansRoute()
             settings.gym == null && !hasCloudGym -> GymProfileRoute
             else -> MainRoute
         }
@@ -437,9 +437,10 @@ private fun AppContent(
                                 )
                             }
                         }
-                        composable<SetupPlansRoute> {
+                        composable<SetupPlansRoute> { entry ->
                             Destination {
                                 SetupPlansScreen(
+                                    replay = entry.toRoute<SetupPlansRoute>().replay,
                                     onDone = { nav.navigate(SetupMembersRoute) { popUpTo<SetupPlansRoute> { inclusive = true } } },
                                 )
                             }
@@ -557,6 +558,7 @@ private fun AppContent(
                                     onSignOut = onSignOut,
                                     onOpenStaff = { nav.navigate(StaffRoute) },
                                     onDeleteAccount = { nav.navigate(DeleteAccountRoute) },
+                                    onReplaySetup = { nav.navigate(SetupPlansRoute(replay = true)) },
                                 )
                             }
                         }

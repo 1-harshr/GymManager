@@ -84,12 +84,13 @@ private val PlanPreset.nameRes: StringResource
 
 /**
  * A new gym's first step: tick the plans it sells and price them. [onDone] moves on to members,
- * whether plans were added, the gym had some already, or the owner skipped.
+ * whether plans were added, the gym had some already, or the owner skipped. [replay] shows the
+ * step even when the gym has plans, for testing setup again.
  */
 @Composable
-fun SetupPlansScreen(onDone: () -> Unit) {
+fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false) {
     val deps = LocalAppDependencies.current
-    val vm = viewModel { SetupPlansViewModel(deps.planUseCases) }
+    val vm = viewModel { SetupPlansViewModel(deps.planUseCases, replay) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(vm) { vm.events.collect { if (it is SetupPlansEvent.Done) onDone() } }
     val names = PlanPreset.entries.associateWith { stringResource(it.nameRes) }

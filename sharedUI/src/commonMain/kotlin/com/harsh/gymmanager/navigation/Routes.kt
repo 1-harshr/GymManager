@@ -34,9 +34,12 @@ data class BulkRenewRoute(val memberIds: String) {
 @Serializable
 data class ImportMembersRoute(val duringSetup: Boolean = false)
 
-/** A new gym's first-time setup, step one: the plans it sells. */
+/**
+ * A new gym's first-time setup, step one: the plans it sells. [replay] shows it even when the gym
+ * has plans already, for testing setup again.
+ */
 @Serializable
-data object SetupPlansRoute
+data class SetupPlansRoute(val replay: Boolean = false)
 
 /** A new gym's first-time setup, step two: bringing in its members. */
 @Serializable

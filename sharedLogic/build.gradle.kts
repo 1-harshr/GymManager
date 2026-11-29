@@ -34,6 +34,9 @@ val googleIosClientId = localProperties.getProperty("google.iosClientId").orEmpt
  */
 val phoneSignIn = localProperties.getProperty("signin.phone")?.toBoolean() ?: false
 
+/* Testing aids in Settings, such as replaying a new gym's setup: dev.tools=true in local.properties. */
+val devTools = localProperties.getProperty("dev.tools")?.toBoolean() ?: false
+
 val generateSupabaseConfig by tasks.registering {
     // Locals rather than the script's own values, which the configuration cache can't store.
     val url = supabaseUrl
@@ -41,12 +44,14 @@ val generateSupabaseConfig by tasks.registering {
     val webClientId = googleWebClientId
     val iosClientId = googleIosClientId
     val phone = phoneSignIn
+    val tools = devTools
     val outputDir = layout.buildDirectory.dir("generated/supabaseConfig/kotlin")
     inputs.property("url", url)
     inputs.property("publishableKey", publishableKey)
     inputs.property("webClientId", webClientId)
     inputs.property("iosClientId", iosClientId)
     inputs.property("phoneSignIn", phone)
+    inputs.property("devTools", tools)
     outputs.dir(outputDir)
     doLast {
         val file = outputDir.get().file("com/harsh/gymmanager/data/remote/SupabaseBuildConfig.kt").asFile
@@ -70,6 +75,11 @@ val generateSupabaseConfig by tasks.registering {
             |/** Which ways of signing in this build offers besides Google and Apple. */
             |object SignInConfig {
             |    const val PHONE = $phone
+            |}
+            |
+            |/** Whether Settings offers testing aids, such as replaying a new gym's setup. */
+            |object DevConfig {
+            |    const val TOOLS = $tools
             |}
             |""".trimMargin()
         )

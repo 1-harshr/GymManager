@@ -206,6 +206,9 @@
     <string name="setup_later_title">बाद में जोड़ें</string>
     <string name="setup_later_body">खाली जिम से शुरू करें और सदस्य आते-आते जोड़ें।</string>
     <string name="setup_next_members">अगला: सदस्य</string>
+    <string name="section_developer">डेवलपर</string>
+    <string name="replay_setup">जिम सेटअप दोबारा चलाएँ</string>
+    <string name="replay_setup_body">नए जिम का सेटअप फिर से दिखाता है। वहाँ जोड़े गए प्लान असली हैं, बाद में हटा दें।</string>
     <string name="setup_last_step">आखिरी चरण</string>
     <string name="setup_per_month">%1$s प्रति माह</string>
     <string name="buddy_name">केटू, आपका सेटअप साथी</string>
