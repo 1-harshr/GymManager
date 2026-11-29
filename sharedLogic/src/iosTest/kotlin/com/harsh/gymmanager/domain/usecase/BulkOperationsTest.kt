@@ -40,10 +40,11 @@ class BulkOperationsTest {
         val memberRepo = MemberRepositoryImpl(db.memberDao(), clock, tz)
         val membershipRepo = MembershipRepositoryImpl(db.membershipDao(), clock)
         members = MemberUseCases(memberRepo, clock, tz)
-        plans = PlanUseCases(PlanRepositoryImpl(db.planDao(), clock))
+        val planRepo = PlanRepositoryImpl(db.planDao(), clock)
+        plans = PlanUseCases(planRepo)
         memberships = MembershipUseCases(membershipRepo, clock, tz)
         bulkRenew = BulkRenewUseCase(memberRepo, membershipRepo, clock, tz)
-        importMembers = ImportMembersUseCase(memberRepo, clock, tz)
+        importMembers = ImportMembersUseCase(memberRepo, planRepo, clock, tz)
     }
 
     @AfterTest
@@ -107,8 +108,8 @@ class BulkOperationsTest {
     @Test
     fun importSkipsPhonesAlreadySavedAndAddsTheRest() = runTest {
         members.addMember("Existing", phone = "9876543210").getOrThrow()
-        val preview = importMembers.preview("Name,Phone\nRavi,98765 43210\nAsha,9123456780\nMohit,\n").getOrThrow()
-        assertEquals(listOf("Asha", "Mohit"), preview.members.map { it.name })
+        val preview = importMembers.preview("Name,Phone\nRavi,98765 43210\nAsha,9123456780\nMohit,\n", defaultPlanName = "Imported plan").getOrThrow()
+        assertEquals(listOf("Asha", "Mohit"), preview.members.map { it.member.name })
         assertEquals(1, preview.skippedCount)
 
         assertEquals(2, importMembers.import(preview.members).getOrThrow())
