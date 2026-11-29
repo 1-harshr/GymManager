@@ -159,7 +159,7 @@ For iOS, open `iosApp` in Xcode, pick a simulator or device, and run. For the we
 ### Release builds (Android)
 
 The version lives in `androidApp/build.gradle.kts` as `appVersion` (major.minor.patch); Play's versionCode is
-worked out from it (1.2.3 → 10203), so bump `appVersion` before each upload. Release builds are shrunk with R8,
+worked out from it (0.1.0 → 100100, 1.2.3 → 110203; the offset keeps codes above a 1.0.1 uploaded by mistake), so bump `appVersion` before each upload. Release builds are shrunk with R8,
 so try one on a device before uploading.
 
 To sign, point `local.properties` at the upload key (keystore files are gitignored; keep a backup elsewhere):

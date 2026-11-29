@@ -9,11 +9,13 @@ plugins {
 
 /*
  * The version people see, as major.minor.patch. Play needs a versionCode that goes up with every upload,
- * so it's worked out from the name (1.2.3 becomes 10203): bump the name and the code follows.
+ * so it's worked out from the name (0.1.0 becomes 100100, 1.2.3 becomes 110203): bump the name and the code
+ * follows. The 100_000 offset is there because 1.0.1 (code 10001) went to Play by mistake before the app
+ * was in production; Play never accepts a lower code, so every code from 0.1.0 on must stay above it.
  */
-val appVersion = "1.0.0"
+val appVersion = "0.1.0"
 val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) ->
-    major * 10_000 + minor * 100 + patch
+    100_000 + major * 10_000 + minor * 100 + patch
 }
 
 /*
