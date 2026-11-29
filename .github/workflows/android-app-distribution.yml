@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       release_notes:
-        description: What changed, shown to testers
+        description: Optional intro for testers; the commits since the last build are listed after it
         required: false
         default: ''
       groups:
@@ -45,7 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # Full history, so the release notes can list the commits since the last tester build.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -90,15 +93,44 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-      - name: Upload to App Distribution
+      # The notes list the commit subjects since the last release in App Distribution. Each release's notes end
+      # with the commit it was built from ("…@abc1234"), so that's where the list starts. When it can't be found
+      # (first run, or a commit not in this branch's history) the last 10 commits are listed instead.
+      - name: Write release notes from commits
         env:
           NOTES: ${{ inputs.release_notes }}
+        run: |
+          project_number="${FIREBASE_APP_ID#1:}"; project_number="${project_number%%:*}"
+          token=$(gcloud auth application-default print-access-token)
+          previous=$(curl -sf -H "Authorization: Bearer $token" -H "x-goog-user-project: $FIREBASE_PROJECT" \
+            "https://firebaseappdistribution.googleapis.com/v1/projects/$project_number/apps/$FIREBASE_APP_ID/releases?pageSize=1&orderBy=createTime%20desc" \
+            | jq -r '.releases[0].releaseNotes.text // ""' \
+            | grep -oE '(@|from )[0-9a-f]{7,40}' | tail -1 | grep -oE '[0-9a-f]{7,40}' || true)
+
+          if [ -n "$previous" ] && git merge-base --is-ancestor "$previous" HEAD 2>/dev/null; then
+            range="$previous..HEAD"
+            heading="Changes since the last build:"
+          else
+            range="-10 HEAD"
+            heading="Recent changes:"
+          fi
+          # shellcheck disable=SC2086
+          changes=$(git log --no-merges --format='• %s' -n 50 $range)
+
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
+            if [ -n "$changes" ]; then printf '%s\n%s\n\n' "$heading" "$changes"
+            else printf 'No new commits since the last build.\n\n'; fi
+            printf 'Built from %s@%s, run #%s.\n' "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" "$GITHUB_RUN_NUMBER"
+          } > "$RUNNER_TEMP/release-notes.txt"
+          cat "$RUNNER_TEMP/release-notes.txt"
+
+      - name: Upload to App Distribution
+        env:
           GROUPS: ${{ inputs.groups }}
           TESTERS: ${{ inputs.testers }}
         run: |
-          notes="${NOTES:-Test build}"
-          notes="$notes"$'\n\n'"Built from ${GITHUB_REF_NAME}@${GITHUB_SHA::7}, run #${GITHUB_RUN_NUMBER}."
-          args=(--app "$FIREBASE_APP_ID" --project "$FIREBASE_PROJECT" --release-notes "$notes")
+          args=(--app "$FIREBASE_APP_ID" --project "$FIREBASE_PROJECT" --release-notes-file "$RUNNER_TEMP/release-notes.txt")
           [ -n "$GROUPS" ] && args+=(--groups "$GROUPS")
           [ -n "$TESTERS" ] && args+=(--testers "$TESTERS")
           npx -y firebase-tools@latest appdistribution:distribute \

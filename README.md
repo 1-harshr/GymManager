@@ -180,7 +180,8 @@ release.keyPassword=…
 To send a build to testers, run **Android to testers** from the Actions tab
 ([`.github/workflows/android-app-distribution.yml`](.github/workflows/android-app-distribution.yml)). It builds
 the signed `remoteRelease` APK and uploads it to Firebase App Distribution (project `gymmanager-513918`) for the
-`testers` group and any emails you add. It runs only when started by hand; the secrets and variables it needs are
+`testers` group and any emails you add. Its release notes list the commit subjects since the last tester build,
+after an optional intro you type when starting it. It runs only when started by hand; the secrets and variables it needs are
 listed at the top of the file. Testers join through the invite link above.
 
 The privacy policy and terms are `web/public/privacy.html`, published with the web app at
