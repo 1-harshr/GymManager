@@ -78,6 +78,13 @@ See [web/README.md](web/README.md) for what the web doesn't do and how to run it
   <img src="docs/screenshots/web-member.png" width="405" alt="A member's page on the web: dues, details and actions beside their membership history">
 </p>
 
+## Try a test build (Android)
+
+Test builds of the Android app go out through Firebase App Distribution before they reach Play.
+[Join the testers](https://appdistribution.firebase.dev/i/a6da8cd979ce4c0a) with your email, accept the invitation
+that arrives, and install from the Firebase App Tester app it points you to. New builds then show up there, with
+a note on what changed. Test builds use the staging backend, so treat what you enter as test data.
+
 ## How it's built
 
 - **Kotlin Multiplatform** shares the business rules across Android and iOS, and **Compose Multiplatform** shares
@@ -167,6 +174,14 @@ release.keyPassword=…
 ```bash
 ./gradlew :androidApp:bundleRemoteRelease   # androidApp/build/outputs/bundle/remoteRelease/androidApp-remote-release.aab
 ```
+
+### Test builds (Android)
+
+To send a build to testers, run **Android to testers** from the Actions tab
+([`.github/workflows/android-app-distribution.yml`](.github/workflows/android-app-distribution.yml)). It builds
+the signed `remoteRelease` APK and uploads it to Firebase App Distribution (project `gymmanager-513918`) for the
+`testers` group and any emails you add. It runs only when started by hand; the secrets and variables it needs are
+listed at the top of the file. Testers join through the invite link above.
 
 The privacy policy and terms are `web/public/privacy.html`, published with the web app at
 https://1-harshr.github.io/GymManager/privacy.html.
