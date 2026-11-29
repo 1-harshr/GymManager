@@ -6,6 +6,7 @@ import kotlinx.coroutines.MainScope
 import com.harsh.gymmanager.ai.GeminiNanoModel
 import com.harsh.gymmanager.data.local.DEMO_DATABASE_NAME
 import com.harsh.gymmanager.data.remote.SupabaseBackend
+import com.harsh.gymmanager.data.remote.SupabaseEnvironment
 import com.harsh.gymmanager.data.local.buildGymDatabase
 import com.harsh.gymmanager.data.local.gymDatabaseBuilder
 import com.harsh.gymmanager.data.settings.SETTINGS_FILE_NAME
@@ -30,7 +31,8 @@ class GymManagerApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        backend = SupabaseBackend(MainScope(), AndroidStoredFiles(this))
+        val environment = if (BuildConfig.REMOTE_BACKEND) SupabaseEnvironment.REMOTE else SupabaseEnvironment.LOCAL
+        backend = SupabaseBackend(MainScope(), AndroidStoredFiles(this), environment)
         val model = GeminiNanoModel()
         container = AppContainer(this, { settingsStore }, model, backend)
         demoMode = DemoMode(

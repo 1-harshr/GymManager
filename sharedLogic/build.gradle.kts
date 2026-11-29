@@ -10,16 +10,18 @@ plugins {
 }
 
 /*
- * Which Supabase project the app talks to. Set supabase.url and supabase.publishableKey in local.properties
- * to use a hosted project; without them the app uses local Supabase (`supabase start`), whose key is the
- * same fixed development key on every machine.
+ * The Supabase projects the app can talk to. Local Supabase (`supabase start`) uses the same fixed
+ * development key on every machine. The remote (hosted) project comes from supabase.url and
+ * supabase.publishableKey in local.properties. Android picks one per build variant (the app's env flavor);
+ * iOS uses the remote project when it's set, and local otherwise.
  */
 val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-val supabaseUrl = localProperties.getProperty("supabase.url") ?: "http://127.0.0.1:54321"
-val supabasePublishableKey = localProperties.getProperty("supabase.publishableKey")
-    ?: "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+val supabaseLocalUrl = "http://127.0.0.1:54321"
+val supabaseLocalKey = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+val supabaseRemoteUrl = localProperties.getProperty("supabase.url").orEmpty()
+val supabaseRemoteKey = localProperties.getProperty("supabase.publishableKey").orEmpty()
 
 /*
  * Google sign-in's OAuth client IDs from Google Cloud: google.webClientId (Android asks Google for a token
@@ -34,20 +36,24 @@ val googleIosClientId = localProperties.getProperty("google.iosClientId").orEmpt
  */
 val phoneSignIn = localProperties.getProperty("signin.phone")?.toBoolean() ?: false
 
-/* Testing aids in Settings, such as replaying a new gym's setup: dev.tools=true in local.properties. */
+/* Testing aids in Settings, such as replaying a new gym's setup: dev.tools=true in local.properties. Debug builds only. */
 val devTools = localProperties.getProperty("dev.tools")?.toBoolean() ?: false
 
 val generateSupabaseConfig by tasks.registering {
     // Locals rather than the script's own values, which the configuration cache can't store.
-    val url = supabaseUrl
-    val publishableKey = supabasePublishableKey
+    val localUrl = supabaseLocalUrl
+    val localKey = supabaseLocalKey
+    val remoteUrl = supabaseRemoteUrl
+    val remoteKey = supabaseRemoteKey
     val webClientId = googleWebClientId
     val iosClientId = googleIosClientId
     val phone = phoneSignIn
     val tools = devTools
     val outputDir = layout.buildDirectory.dir("generated/supabaseConfig/kotlin")
-    inputs.property("url", url)
-    inputs.property("publishableKey", publishableKey)
+    inputs.property("localUrl", localUrl)
+    inputs.property("localKey", localKey)
+    inputs.property("remoteUrl", remoteUrl)
+    inputs.property("remoteKey", remoteKey)
     inputs.property("webClientId", webClientId)
     inputs.property("iosClientId", iosClientId)
     inputs.property("phoneSignIn", phone)
@@ -62,8 +68,11 @@ val generateSupabaseConfig by tasks.registering {
             |
             |// Generated from local.properties by sharedLogic/build.gradle.kts; don't edit.
             |internal object SupabaseBuildConfig {
-            |    const val URL = "$url"
-            |    const val PUBLISHABLE_KEY = "$publishableKey"
+            |    const val LOCAL_URL = "$localUrl"
+            |    const val LOCAL_KEY = "$localKey"
+            |    /** Blank when local.properties names no hosted project. */
+            |    const val REMOTE_URL = "$remoteUrl"
+            |    const val REMOTE_KEY = "$remoteKey"
             |}
             |
             |/** Google sign-in's OAuth client IDs; blank where Google sign-in isn't set up. */

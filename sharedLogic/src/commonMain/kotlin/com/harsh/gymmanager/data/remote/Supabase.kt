@@ -25,12 +25,28 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
+/** Which Supabase project the app talks to: local Supabase on the Mac, or the hosted one. */
+enum class SupabaseEnvironment {
+    LOCAL,
+    REMOTE;
+
+    companion object {
+        /** The hosted project when local.properties names one, otherwise local Supabase. */
+        val Default: SupabaseEnvironment
+            get() = if (SupabaseBuildConfig.REMOTE_URL.isNotBlank()) REMOTE else LOCAL
+    }
+}
+
 /**
  * Everything the app gets from Supabase, on one connection made once per app launch. The session is
  * saved on the device and refreshed automatically. [scope] should live as long as the app.
  */
-class SupabaseBackend(scope: CoroutineScope, files: StoredFiles) {
-    private val client = createGymSupabaseClient()
+class SupabaseBackend(
+    scope: CoroutineScope,
+    files: StoredFiles,
+    environment: SupabaseEnvironment = SupabaseEnvironment.Default,
+) {
+    private val client = createGymSupabaseClient(environment)
 
     val auth: AuthRepository = SupabaseAuthRepository(client, scope)
 
@@ -92,16 +108,23 @@ class RemoteGymData(
     val usage: UsageRepository,
 )
 
-private fun createGymSupabaseClient(): SupabaseClient =
-    createSupabaseClient(
-        supabaseUrl = reachableFromDevice(SupabaseBuildConfig.URL),
-        supabaseKey = SupabaseBuildConfig.PUBLISHABLE_KEY,
-    ) {
+private fun createGymSupabaseClient(environment: SupabaseEnvironment): SupabaseClient {
+    val (url, key) = when (environment) {
+        SupabaseEnvironment.LOCAL -> SupabaseBuildConfig.LOCAL_URL to SupabaseBuildConfig.LOCAL_KEY
+        SupabaseEnvironment.REMOTE -> {
+            check(SupabaseBuildConfig.REMOTE_URL.isNotBlank() && SupabaseBuildConfig.REMOTE_KEY.isNotBlank()) {
+                "Remote builds need supabase.url and supabase.publishableKey in local.properties."
+            }
+            SupabaseBuildConfig.REMOTE_URL to SupabaseBuildConfig.REMOTE_KEY
+        }
+    }
+    return createSupabaseClient(supabaseUrl = reachableFromDevice(url), supabaseKey = key) {
         install(Auth)
         install(Postgrest)
         install(Realtime)
         install(Storage)
     }
+}
 
 /** Local Supabase runs on the Mac; some devices reach it by another address. */
 internal expect fun reachableFromDevice(url: String): String

@@ -106,15 +106,19 @@ See [web/README.md](web/README.md) for what the web doesn't do and how to run it
 
 ### Choose a backend
 
-With nothing configured, the apps talk to local Supabase. Start it, and apply the migrations and seed data,
-with:
+The Android app has two backends, picked by build variant: `local` talks to Supabase on your Mac, and
+`remote` talks to the hosted project. Each comes in debug and release, so the variants are `localDebug`,
+`remoteDebug`, `localRelease` and `remoteRelease`; pick one in Android Studio's Build Variants panel. iOS uses
+the hosted project when one is configured, and local Supabase otherwise.
+
+To use local Supabase, start it, and apply the migrations and seed data, with:
 
 ```bash
 supabase start
 supabase db reset
 ```
 
-To use a hosted project instead, add it to `local.properties`:
+The hosted project, for the `remote` variants, goes in `local.properties`:
 
 ```properties
 supabase.url=https://<project-ref>.supabase.co
@@ -132,7 +136,8 @@ see [docs/backups.md](docs/backups.md) for setting it up and restoring.
 ### Build and run
 
 ```bash
-./gradlew :androidApp:installDebug   # build and install on a connected device or emulator
+./gradlew :androidApp:installRemoteDebug   # build and install on a device or emulator, against the hosted project
+./gradlew :androidApp:installLocalDebug    # the same, against local Supabase
 ```
 
 For iOS, open `iosApp` in Xcode, pick a simulator or device, and run. For the web, see
@@ -154,7 +159,7 @@ release.keyPassword=…
 ```
 
 ```bash
-./gradlew :androidApp:bundleRelease   # androidApp/build/outputs/bundle/release/androidApp-release.aab
+./gradlew :androidApp:bundleRemoteRelease   # androidApp/build/outputs/bundle/remoteRelease/androidApp-remote-release.aab
 ```
 
 The privacy policy and terms are `web/public/privacy.html`, published with the web app at

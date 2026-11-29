@@ -72,6 +72,24 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    /*
+     * Which Supabase project the build talks to, crossed with debug and release for four variants:
+     * localDebug, remoteDebug, localRelease and remoteRelease. local is Supabase on the Mac
+     * (`supabase start`); remote is the hosted project named in local.properties. Play gets remoteRelease.
+     * Both keep the same applicationId, so Google sign-in's Android client works for either.
+     */
+    flavorDimensions += "env"
+    productFlavors {
+        create("local") {
+            dimension = "env"
+            versionNameSuffix = "-local"
+            buildConfigField("boolean", "REMOTE_BACKEND", "false")
+        }
+        create("remote") {
+            dimension = "env"
+            buildConfigField("boolean", "REMOTE_BACKEND", "true")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -89,5 +107,6 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
