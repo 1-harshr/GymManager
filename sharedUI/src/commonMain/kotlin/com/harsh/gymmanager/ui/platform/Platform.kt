@@ -45,6 +45,10 @@ expect val rebuildUiOnLanguageChange: Boolean
 @Composable
 expect fun appVersion(): String
 
+/** Whether this is a debug build (run from Android Studio or Xcode), not one people install from a store. */
+@Composable
+expect fun isDebugBuild(): Boolean
+
 /** Whether the daily WhatsApp reminders can go out at their time with the app closed (Android), or only once it's opened (iOS). */
 expect val sendsRemindersInBackground: Boolean
 

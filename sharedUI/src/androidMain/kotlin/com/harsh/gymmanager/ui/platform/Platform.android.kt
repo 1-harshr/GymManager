@@ -168,6 +168,12 @@ actual object LocalAppLocale {
 actual val sendsRemindersInBackground: Boolean = true
 
 @Composable
+actual fun isDebugBuild(): Boolean {
+    val context = LocalContext.current
+    return remember { context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+}
+
+@Composable
 actual fun appVersion(): String {
     val context = LocalContext.current
     return remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }

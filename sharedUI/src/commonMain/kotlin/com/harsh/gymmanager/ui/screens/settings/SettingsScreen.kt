@@ -1,6 +1,7 @@
 package com.harsh.gymmanager.ui.screens.settings
 
 import com.harsh.gymmanager.data.remote.DevConfig
+import com.harsh.gymmanager.ui.platform.isDebugBuild
 import androidx.compose.ui.platform.LocalUriHandler
 import com.harsh.gymmanager.ui.PRIVACY_URL
 import com.harsh.gymmanager.ui.WEB_APP_URL
@@ -81,7 +82,7 @@ fun SettingsScreen(
     onSignOut: () -> Unit = {},
     onOpenStaff: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
-    /** Opens a new gym's setup again; only offered in builds with dev tools on. */
+    /** Opens a new gym's setup again; only offered in debug builds with dev tools on. */
     onReplaySetup: () -> Unit = {},
 ) {
     val colors = MyGymTheme.colors
@@ -180,7 +181,7 @@ fun SettingsScreen(
                 }
             }
 
-            if (DevConfig.TOOLS && isOwner) {
+            if (DevConfig.TOOLS && isDebugBuild() && isOwner) {
                 SectionHeader(stringResource(Res.string.section_developer), Modifier.padding(top = MyGymSpace.md))
                 MyGymCard {
                     Text(stringResource(Res.string.replay_setup_body), style = typography.body, color = colors.inkMuted)

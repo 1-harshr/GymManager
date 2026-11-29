@@ -157,6 +157,10 @@ actual val sendsRemindersInBackground: Boolean = false
 actual fun appVersion(): String =
     NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
 
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+@Composable
+actual fun isDebugBuild(): Boolean = kotlin.native.Platform.isDebugBinary
+
 actual val rebuildUiOnLanguageChange: Boolean = true
 
 /** Needs UIViewControllerBasedStatusBarAppearance = NO in Info.plist. */
