@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlin.coroutines.cancellation.CancellationException
@@ -41,14 +42,28 @@ internal class Refresher(
     private val failing = MutableStateFlow<Map<Any, Throwable>>(emptyMap())
     val problem: Flow<Throwable?> = failing.map { it.values.firstOrNull() }
 
+    /** For each watched read, the last round of [ticks] it finished, well or not; -1 before its first. */
+    private val finished = MutableStateFlow<Map<Any, Int>>(emptyMap())
+
     fun changed() = ticks.update { it + 1 }
+
+    /**
+     * Runs every watched read again and waits for them all to finish, as a pull to refresh does.
+     * Throws the first failure, if any read failed; reads nobody is watching aren't waited for.
+     */
+    suspend fun reload() {
+        val round = ticks.updateAndGet { it + 1 }
+        finished.first { reads -> reads.values.all { it >= round } }
+        failing.value.values.firstOrNull()?.let { throw it }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun <T> observe(read: suspend () -> T): Flow<T> = flow {
         val key = Any()
+        finished.update { it + (key to -1) }
         try {
             emitAll(
-                ticks.flatMapLatest {
+                ticks.flatMapLatest { round ->
                     flow {
                         val value = try {
                             ready()
@@ -57,15 +72,18 @@ internal class Refresher(
                             throw e
                         } catch (e: Exception) {
                             failing.update { it + (key to e) }
+                            finished.update { it + (key to round) }
                             return@flow
                         }
                         failing.update { it - key }
+                        finished.update { it + (key to round) }
                         emit(value)
                     }
                 },
             )
         } finally {
             failing.update { it - key }
+            finished.update { it - key }
         }
     }
 }

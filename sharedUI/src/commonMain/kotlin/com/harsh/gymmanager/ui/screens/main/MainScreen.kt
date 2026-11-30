@@ -60,6 +60,7 @@ import com.harsh.gymmanager.presentation.dashboard.DashboardViewModel
 import com.harsh.gymmanager.presentation.members.MembersViewModel
 import com.harsh.gymmanager.presentation.plans.PlansViewModel
 import com.harsh.gymmanager.ui.LocalSnackbar
+import com.harsh.gymmanager.ui.components.GymRefreshBox
 import com.harsh.gymmanager.ui.components.AddButton
 import com.harsh.gymmanager.ui.components.BulkAction
 import com.harsh.gymmanager.ui.components.BulkActionBar
@@ -171,54 +172,57 @@ fun MainScreen(
         .offset { IntOffset(0, (barShift * (barHeight + barGap)).roundToInt()) }
 
     Box(Modifier.fillMaxSize().nestedScroll(barScroll)) {
-        AnimatedContent(
-            targetState = tab,
-            transitionSpec = {
-                // Tabs sit side by side, so the new one comes from the side it lives on.
-                val forward = targetState > initialState
-                val tabSpec = tween<IntOffset>(MyGymMotion.TAB_MS, easing = MyGymMotion.Settle)
-                (slideInHorizontally(tabSpec) { if (forward) it / 8 else -it / 8 } + fadeIn(tween(220, delayMillis = 60))) togetherWith
-                    (slideOutHorizontally(tabSpec) { if (forward) -it / 8 else it / 8 } + fadeOut(tween(140)))
-            },
-            label = "tab",
-        ) { current ->
-            when (current) {
-                HOME -> HomeScreen(
-                    state = dashboardVm.state.collectAsStateWithLifecycle().value,
-                    onOpenMember = onOpenMember,
-                    onOpenSettings = onOpenSettings,
-                    onOpenReminders = onOpenReminders,
-                    onOpenInbox = onOpenInbox,
-                    onOpenAttendance = onOpenAttendance,
-                    features = homeFeatures,
-                )
-                MEMBERS -> MembersScreen(
-                    state = membersState,
-                    onQueryChange = membersVm::onQueryChange,
-                    onFilterChange = membersVm::onFilterChange,
-                    onOpenMember = { onOpenMember(it.memberId) },
-                    onAddMember = onAddMember,
-                    onOpenSettings = onOpenSettings,
-                    onToggleSelection = { membersVm.toggleSelection(it.memberId) },
-                    onSelectAll = membersVm::selectAll,
-                    onClearSelection = membersVm::clearSelection,
-                    onImport = onImportMembers,
-                    asGrid = membersAsGrid,
-                    onAsGridChange = onMembersAsGridChange,
-                )
-                else -> PlansScreen(
-                    state = plansState,
-                    onShowArchivedChange = plansVm::onShowArchivedChange,
-                    canEdit = isOwner,
-                    onOpenPlan = { plan: Plan -> onOpenPlan(plan.id) },
-                    onAddPlan = { onOpenPlan(null) },
-                    onArchive = { plansVm.archive(it.id) },
-                    onRestore = { plansVm.restore(it.id) },
-                    onOpenSettings = onOpenSettings,
-                    onToggleSelection = { plansVm.toggleSelection(it.id) },
-                    onSelectAll = plansVm::selectAll,
-                    onClearSelection = plansVm::clearSelection,
-                )
+        // A pull at the top of any tab fetches what staff on other phones changed; not while ticking rows.
+        GymRefreshBox(Modifier.fillMaxSize(), enabled = !selecting) {
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    // Tabs sit side by side, so the new one comes from the side it lives on.
+                    val forward = targetState > initialState
+                    val tabSpec = tween<IntOffset>(MyGymMotion.TAB_MS, easing = MyGymMotion.Settle)
+                    (slideInHorizontally(tabSpec) { if (forward) it / 8 else -it / 8 } + fadeIn(tween(220, delayMillis = 60))) togetherWith
+                        (slideOutHorizontally(tabSpec) { if (forward) -it / 8 else it / 8 } + fadeOut(tween(140)))
+                },
+                label = "tab",
+            ) { current ->
+                when (current) {
+                    HOME -> HomeScreen(
+                        state = dashboardVm.state.collectAsStateWithLifecycle().value,
+                        onOpenMember = onOpenMember,
+                        onOpenSettings = onOpenSettings,
+                        onOpenReminders = onOpenReminders,
+                        onOpenInbox = onOpenInbox,
+                        onOpenAttendance = onOpenAttendance,
+                        features = homeFeatures,
+                    )
+                    MEMBERS -> MembersScreen(
+                        state = membersState,
+                        onQueryChange = membersVm::onQueryChange,
+                        onFilterChange = membersVm::onFilterChange,
+                        onOpenMember = { onOpenMember(it.memberId) },
+                        onAddMember = onAddMember,
+                        onOpenSettings = onOpenSettings,
+                        onToggleSelection = { membersVm.toggleSelection(it.memberId) },
+                        onSelectAll = membersVm::selectAll,
+                        onClearSelection = membersVm::clearSelection,
+                        onImport = onImportMembers,
+                        asGrid = membersAsGrid,
+                        onAsGridChange = onMembersAsGridChange,
+                    )
+                    else -> PlansScreen(
+                        state = plansState,
+                        onShowArchivedChange = plansVm::onShowArchivedChange,
+                        canEdit = isOwner,
+                        onOpenPlan = { plan: Plan -> onOpenPlan(plan.id) },
+                        onAddPlan = { onOpenPlan(null) },
+                        onArchive = { plansVm.archive(it.id) },
+                        onRestore = { plansVm.restore(it.id) },
+                        onOpenSettings = onOpenSettings,
+                        onToggleSelection = { plansVm.toggleSelection(it.id) },
+                        onSelectAll = plansVm::selectAll,
+                        onClearSelection = plansVm::clearSelection,
+                    )
+                }
             }
         }
         if (usesLiquidGlass && !selecting) {
