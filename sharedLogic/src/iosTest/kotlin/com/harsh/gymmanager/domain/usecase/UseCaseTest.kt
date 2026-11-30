@@ -127,7 +127,7 @@ class UseCaseTest {
         assertEquals(listOf("Expiring"), names(MemberFilter.WITH_DUES))
 
         val board = dashboard().first()
-        assertEquals(2, board.activeCount)
+        assertEquals(1, board.activeCount)
         assertEquals(listOf("Expiring"), board.expiringSoon.map { it.name })
         assertEquals(1, board.expiredCount)
         assertEquals(1, board.membersWithDuesCount)

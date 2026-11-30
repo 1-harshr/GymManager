@@ -8,8 +8,10 @@ import com.harsh.gymmanager.data.repository.MembershipRepositoryImpl
 import com.harsh.gymmanager.data.repository.PaymentRepositoryImpl
 import com.harsh.gymmanager.data.repository.PlanRepositoryImpl
 import com.harsh.gymmanager.domain.insights.ObserveInsightsUseCase
+import com.harsh.gymmanager.domain.usecase.MemberFilter
 import com.harsh.gymmanager.domain.usecase.MemberUseCases
 import com.harsh.gymmanager.domain.usecase.MembershipUseCases
+import com.harsh.gymmanager.domain.usecase.ObserveDashboardUseCase
 import com.harsh.gymmanager.domain.usecase.PaymentUseCases
 import com.harsh.gymmanager.domain.usecase.PlanUseCases
 import kotlinx.coroutines.flow.first
@@ -60,5 +62,14 @@ class DemoDataTest {
         assertTrue(insights.renewals.renewedRecently >= 1, "a recent renewal")
         assertTrue(insights.oldestDues.isNotEmpty(), "an old due")
         assertTrue(insights.winBack.size >= 2, "recent lapses")
+
+        // Each Home tile opens its Members filter, so the numbers must agree.
+        val board = ObserveDashboardUseCase(memberRepo, paymentRepo, clock, tz)().first()
+        suspend fun listed(filter: MemberFilter) = members.observeMembers(filter = filter).first().size
+        assertEquals(9, board.activeCount)
+        assertEquals(listed(MemberFilter.ACTIVE), board.activeCount)
+        assertEquals(listed(MemberFilter.EXPIRING_SOON), board.expiringSoon.size)
+        assertEquals(listed(MemberFilter.EXPIRED), board.expiredCount)
+        assertEquals(listed(MemberFilter.WITH_DUES), board.membersWithDuesCount)
     }
 }
