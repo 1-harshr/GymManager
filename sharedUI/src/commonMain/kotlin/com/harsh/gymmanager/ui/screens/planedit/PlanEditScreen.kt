@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.harsh.gymmanager.LocalAppDependencies
@@ -101,7 +102,16 @@ fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
                     color = MyGymTheme.colors.inkMuted,
                 )
             }
-            state.errorMessage?.let { Text(it.asString(), style = MyGymTheme.typography.caption, color = MyGymTheme.colors.statusDue) }
+        }
+        // Next to the button, not at the end of the form, so a failed save is never off screen.
+        state.errorMessage?.let {
+            Text(
+                it.asString(),
+                Modifier.fillMaxWidth().screenGutter().padding(top = MyGymSpace.sm),
+                style = MyGymTheme.typography.caption,
+                color = MyGymTheme.colors.statusDue,
+                textAlign = TextAlign.Center,
+            )
         }
         MyGymButton(
             if (state.isSaving) stringResource(Res.string.saving) else if (state.isEditing) stringResource(Res.string.save_changes) else stringResource(Res.string.add_plan),

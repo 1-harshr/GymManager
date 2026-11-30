@@ -1,6 +1,8 @@
 package com.harsh.gymmanager.ui.screens.signin
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,6 +36,8 @@ private class GoogleOnAndroid(private val context: Context) : IdentitySignIn {
         if (GoogleSignInConfig.WEB_CLIENT_ID.isBlank()) emptyList() else listOf(IdentityProvider.GOOGLE)
 
     override suspend fun ask(provider: IdentityProvider): IdentityToken? {
+        // Offline, Google's sheet still lists accounts, then closes as if cancelled once one is picked.
+        if (!isOnline()) throw SignInException(SignInProblem.NO_CONNECTION)
         val nonce = randomNonce()
         // The button's own flow: every account on the phone, and a way to add one.
         val option = GetSignInWithGoogleOption.Builder(GoogleSignInConfig.WEB_CLIENT_ID)
@@ -42,16 +46,24 @@ private class GoogleOnAndroid(private val context: Context) : IdentitySignIn {
         val credential = try {
             CredentialManager.create(context).getCredential(context, GetCredentialRequest(listOf(option))).credential
         } catch (e: GetCredentialCancellationException) {
+            // The connection may have dropped while the sheet was open; that's not backing out.
+            if (!isOnline()) throw SignInException(SignInProblem.NO_CONNECTION, e)
             return null
         } catch (e: GetCredentialInterruptedException) {
             throw SignInException(SignInProblem.NO_CONNECTION, e)
         } catch (e: GetCredentialException) {
-            throw SignInException(SignInProblem.IDENTITY_REJECTED, e)
+            throw SignInException(if (isOnline()) SignInProblem.IDENTITY_REJECTED else SignInProblem.NO_CONNECTION, e)
         }
         if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             throw SignInException(SignInProblem.IDENTITY_REJECTED)
         }
         return IdentityToken(IdentityProvider.GOOGLE, GoogleIdTokenCredential.createFrom(credential.data).idToken, nonce)
+    }
+
+    private fun isOnline(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = connectivity.activeNetwork ?: return false
+        return connectivity.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }
 }
 
