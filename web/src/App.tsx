@@ -68,6 +68,12 @@ export function App() {
   const session = useSession()
   const userId = session?.user.id
   const membership = useMembership(userId)
+  const inSetup = membership.data?.role === 'owner' && !membership.data.gym.set_up_at
+  // The app's router was made when the page loaded, at /setup/… if setup was showing, and doesn't
+  // see the address change when setup finishes; send it Home so it isn't left on a setup path.
+  useEffect(() => {
+    if (!inSetup && router.state.location.pathname.startsWith('/setup')) router.navigate('/', { replace: true })
+  }, [inSetup])
 
   if (session === undefined) return <Loading />
   if (session === null) return <SignIn />
@@ -86,7 +92,8 @@ export function App() {
       }}
     >
       <Live gymId={membership.data.gym.id}>
-        <RouterProvider router={membership.data.role === 'owner' && !membership.data.gym.set_up_at ? setupRouter : router} />
+        {/* Keyed so finishing setup swaps routers: RouterProvider only reads the router it first mounted with. */}
+        <RouterProvider key={inSetup ? 'setup' : 'app'} router={inSetup ? setupRouter : router} />
       </Live>
     </GymProvider>
   )
