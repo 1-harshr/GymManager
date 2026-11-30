@@ -49,7 +49,10 @@ internal class SupabaseAuthRepository(private val supabase: SupabaseClient, scop
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, AuthState.Loading)
 
-    private fun UserInfo.toAuthState() = AuthState.SignedIn(userId = id, phone = phone, email = email)
+    // Supabase gives an empty phone, not none, to someone who signed in with Google, which would
+    // hide their email wherever the phone is shown first.
+    private fun UserInfo.toAuthState() =
+        AuthState.SignedIn(userId = id, phone = phone?.takeIf { it.isNotBlank() }, email = email?.takeIf { it.isNotBlank() })
 
     /** Turns the failures a person can act on into [SignInException]s; anything else passes through. */
     private inline fun explained(block: () -> Unit) {
