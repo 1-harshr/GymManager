@@ -4,7 +4,7 @@ import { Camera, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase, MEMBER_PHOTOS } from '@/lib/supabase'
 import { addDays, addMonths } from '@/lib/dates'
-import { GENDER_LABEL, phoneOwner } from '@/lib/domain'
+import { GENDER_LABEL, MAX_PHONE_DIGITS, normalizeIndianPhone, phoneOwner } from '@/lib/domain'
 import type { Gender, Member } from '@/lib/types'
 import { welcome } from '@/lib/whatsapp'
 import { useGym } from '@/data/session'
@@ -112,7 +112,8 @@ function MemberForm({ member }: { member: Member | null }) {
   const save = useWrite(async () => {
     const row = {
       name: form.name.trim().replace(/\s+/g, ' '),
-      phone: form.phone.trim() || null,
+      // Stored as its 10 digits, the same as CSV import, so WhatsApp and duplicate checks see one format.
+      phone: normalizeIndianPhone(form.phone),
       gender: form.gender,
       date_of_birth: form.dateOfBirth || null,
       notes: form.notes.trim() || null,
@@ -136,6 +137,8 @@ function MemberForm({ member }: { member: Member | null }) {
   function submit() {
     setTried(true)
     if (!form.name.trim()) return
+    // Phone is optional, but a typed one must be a real Indian mobile.
+    if (form.phone.trim() && !normalizeIndianPhone(form.phone)) return setPhoneError('Enter a 10-digit mobile number')
     // Two members sharing a number mix up WhatsApp reminders and check-in search.
     const owner = phoneOwner(members.data ?? [], form.phone, member?.id)
     if (owner) return setPhoneError(`Already used by ${owner.name}`)
@@ -207,11 +210,13 @@ function MemberForm({ member }: { member: Member | null }) {
             <TextInput
               value={form.phone}
               onChange={(e) => {
+                // More digits than "91" plus a mobile can only be a typo, so the extra keypress is ignored.
+                if (e.target.value.replace(/\D/g, '').length > MAX_PHONE_DIGITS) return
                 set('phone', e.target.value)
                 setPhoneError(null)
               }}
               placeholder="10-digit mobile number"
-              inputMode="tel"
+              inputMode="numeric"
               autoComplete="off"
               invalid={!!phoneError}
             />

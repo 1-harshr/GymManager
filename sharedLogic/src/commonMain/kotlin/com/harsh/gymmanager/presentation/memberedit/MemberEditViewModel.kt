@@ -3,6 +3,7 @@ package com.harsh.gymmanager.presentation.memberedit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.harsh.gymmanager.domain.ValidationError
+import com.harsh.gymmanager.domain.importing.normalizeIndianPhone
 import com.harsh.gymmanager.domain.model.Gender
 import com.harsh.gymmanager.domain.model.Member
 import com.harsh.gymmanager.domain.usecase.MemberUseCases
@@ -47,6 +48,8 @@ sealed interface MemberEditEvent {
     data object NotFound : MemberEditEvent
 }
 
+private const val MAX_PHONE_DIGITS = 12
+
 /** Adds a member when [memberId] is null, otherwise edits that member. */
 class MemberEditViewModel(
     private val memberId: String?,
@@ -88,7 +91,11 @@ class MemberEditViewModel(
     }
 
     fun onNameChange(value: String) = updateForm(clearNameError = true) { copy(name = value) }
-    fun onPhoneChange(value: String) = updateForm(clearPhoneError = true) { copy(phone = value) }
+    fun onPhoneChange(value: String) {
+        // 12 digits fits "91" plus a mobile; more can only be a typo, so the extra keypress is ignored.
+        if (value.count(Char::isDigit) > MAX_PHONE_DIGITS) return
+        updateForm(clearPhoneError = true) { copy(phone = value) }
+    }
     fun onGenderChange(value: Gender?) = updateForm { copy(gender = value) }
     fun onDateOfBirthChange(value: LocalDate?) = updateForm { copy(dateOfBirth = value) }
     fun onPhotoChange(path: String?) = updateForm { copy(photoPath = path) }
@@ -103,11 +110,17 @@ class MemberEditViewModel(
             _state.update { it.copy(nameError = UiMessage.Invalid(ValidationError.NAME_REQUIRED)) }
             return
         }
+        // Phone is optional, but a typed one must be a real Indian mobile. It's stored as its
+        // 10 digits, the same as CSV import, so WhatsApp and duplicate checks see one format.
+        val phone = if (form.phone.isBlank()) "" else normalizeIndianPhone(form.phone) ?: run {
+            _state.update { it.copy(phoneError = UiMessage.EnterPhone) }
+            return
+        }
         _state.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
             val before = existing
             // Two members sharing a number mix up WhatsApp reminders and check-in search.
-            val owner = form.phone.takeIf { it.isNotBlank() }
+            val owner = phone.takeIf { it.isNotBlank() }
                 ?.let { memberUseCases.findPhoneOwner(it, exceptMemberId = before?.id) }
             if (owner != null) {
                 _state.update { it.copy(isSaving = false, phoneError = UiMessage.PhoneTaken(owner.name)) }
@@ -116,7 +129,7 @@ class MemberEditViewModel(
             val result = if (before == null) {
                 memberUseCases.addMember(
                     name = form.name,
-                    phone = form.phone,
+                    phone = phone,
                     gender = form.gender,
                     dateOfBirth = form.dateOfBirth,
                     photoPath = form.photoPath,
@@ -127,7 +140,7 @@ class MemberEditViewModel(
                 memberUseCases.updateMember(
                     before.copy(
                         name = form.name,
-                        phone = form.phone,
+                        phone = phone,
                         gender = form.gender,
                         dateOfBirth = form.dateOfBirth,
                         photoPath = form.photoPath,

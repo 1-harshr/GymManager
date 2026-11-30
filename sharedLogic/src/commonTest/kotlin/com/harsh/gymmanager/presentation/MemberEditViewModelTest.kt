@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -152,5 +153,56 @@ class MemberEditViewModelTest {
         runCurrent()
         assertNull(vm.state.value.phoneError)
         assertEquals(2, repo.members.value.size)
+    }
+
+    private fun TestScope.saveNewMember(phone: String): Pair<MemberEditViewModel, FakeMembers> {
+        val repo = FakeMembers()
+        val vm = MemberEditViewModel(null, useCases(repo))
+        vm.onNameChange("Amit")
+        vm.onPhoneChange(phone)
+        vm.save()
+        runCurrent()
+        return vm to repo
+    }
+
+    @Test
+    fun tooManyDigitsAreRejected() = runTest(dispatcher) {
+        // Typing past 12 digits is ignored, so this is the longest number that can reach save.
+        val (vm, repo) = saveNewMember("957698774411")
+        assertEquals(UiMessage.EnterPhone, vm.state.value.phoneError)
+        assertEquals(0, repo.members.value.size)
+    }
+
+    @Test
+    fun fifteenDigitsCannotBeTyped() = runTest(dispatcher) {
+        val vm = MemberEditViewModel(null, useCases(FakeMembers()))
+        vm.onPhoneChange("957698774411")
+        vm.onPhoneChange("957698774411111")
+        assertEquals("957698774411", vm.state.value.form.phone)
+        vm.onNameChange("Amit")
+        vm.save()
+        runCurrent()
+        assertEquals(UiMessage.EnterPhone, vm.state.value.phoneError)
+    }
+
+    @Test
+    fun nineDigitsAreRejected() = runTest(dispatcher) {
+        val (vm, repo) = saveNewMember("987654321")
+        assertEquals(UiMessage.EnterPhone, vm.state.value.phoneError)
+        assertEquals(0, repo.members.value.size)
+    }
+
+    @Test
+    fun aFormattedNumberSavesAsTenDigits() = runTest(dispatcher) {
+        val (vm, repo) = saveNewMember("+91 98765 43210")
+        assertNull(vm.state.value.phoneError)
+        assertEquals("9876543210", repo.members.value.single().phone)
+    }
+
+    @Test
+    fun aBlankNumberSaves() = runTest(dispatcher) {
+        val (vm, repo) = saveNewMember("")
+        assertNull(vm.state.value.phoneError)
+        assertEquals(1, repo.members.value.size)
     }
 }

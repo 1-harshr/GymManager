@@ -69,6 +69,8 @@ describe('import', () => {
     expect(normalizeIndianPhone('09876543210')).toBe('9876543210')
     expect(normalizeIndianPhone('9876543210.0')).toBe('9876543210')
     expect(normalizeIndianPhone('12345')).toBeNull()
+    expect(normalizeIndianPhone('987654321')).toBeNull()
+    expect(normalizeIndianPhone('957698774411111')).toBeNull()
     expect(parseDate('05/11/2026', '2026-11-07')).toBe('2026-11-05')
     expect(parseDate('5 Nov 26', '2026-11-07')).toBe('2026-11-05')
     expect(parseDate('31/02/2000', '2026-11-07')).toBeNull()
