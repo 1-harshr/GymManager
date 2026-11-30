@@ -1,5 +1,6 @@
 package com.harsh.gymmanager.ui.format
 
+import com.harsh.gymmanager.data.remote.SignInConfig
 import androidx.compose.runtime.Composable
 import com.harsh.gymmanager.domain.MembershipStatus
 import com.harsh.gymmanager.domain.ValidationError
@@ -85,7 +86,8 @@ private fun UiMessage.text(): Text = when (this) {
             SignInProblem.TOO_MANY_TRIES -> Res.string.err_signin_too_many
             SignInProblem.CODE_NOT_SENT -> Res.string.err_signin_not_sent
             SignInProblem.NO_CONNECTION -> Res.string.err_no_connection
-            SignInProblem.IDENTITY_REJECTED -> Res.string.err_signin_identity
+            // Points to the mobile number only in builds whose sign-in screen offers it.
+            SignInProblem.IDENTITY_REJECTED -> if (SignInConfig.PHONE) Res.string.err_signin_identity else Res.string.err_signin_identity_no_phone
         },
     )
     UiMessage.EnterYourName -> Text.Plain(Res.string.err_enter_your_name)

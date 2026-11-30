@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Copy, LogOut, MessageCircle, Plus, ShieldCheck, UserMinus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { supabase, phoneSignInEnabled } from '@/lib/supabase'
 import { fullDate } from '@/lib/dates'
 import type { Invite, StaffMember } from '@/lib/types'
 import { useGym } from '@/data/session'
@@ -186,7 +186,9 @@ export function Staff() {
 }
 
 function InviteBody({ invite, gymName, onDone }: { invite: Invite; gymName: string; onDone: () => void }) {
-  const text = `Join ${gymName} on My Gym: install the app, sign in with your mobile number, choose “I work at a gym” and enter the code ${grouped(invite.code)}`
+  // Tells staff to sign in the way the sign-in page offers: by mobile number only where phone sign-in is on.
+  const signIn = phoneSignInEnabled ? 'sign in with your mobile number' : 'sign in with Google'
+  const text = `Join ${gymName} on My Gym: install the app, ${signIn}, choose “I work at a gym” and enter the code ${grouped(invite.code)}`
   return (
     <div className="pb-2">
       <div className="rounded-[18px] bg-sunken py-6 text-center font-display text-[44px] font-bold tracking-[0.14em]">{grouped(invite.code)}</div>

@@ -683,6 +683,7 @@
     <string name="err_signin_too_many">Too many tries. Wait a minute and try again.</string>
     <string name="err_signin_not_sent">Couldn’t send a code to that number. Check it and try again.</string>
     <string name="err_signin_identity">Couldn’t sign in with that account. Try again, or use your mobile number.</string>
+    <string name="err_signin_identity_no_phone">Couldn’t sign in with that account. Try again, or pick another one.</string>
     <string name="signin_google">Continue with Google</string>
     <string name="signin_apple">Continue with Apple</string>
     <string name="signin_signing_in">Signing in…</string>
@@ -734,6 +735,7 @@
     <string name="invite_copy">Copy code</string>
     <string name="invite_copied">Code copied</string>
     <string name="invite_message">Join %1$s on My Gym: install the app, sign in with your mobile number, choose “I work at a gym” and enter the code %2$s</string>
+    <string name="invite_message_google">Join %1$s on My Gym: install the app, sign in with Google, choose “I work at a gym” and enter the code %2$s</string>
     <string name="pending_invites">Waiting to be used</string>
     <string name="invite_expires">Expires %1$s</string>
     <string name="cancel_invite">Cancel invite</string>
