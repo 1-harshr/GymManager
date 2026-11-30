@@ -108,7 +108,7 @@ import com.harsh.gymmanager.ui.components.MyGymIconButton
 import com.harsh.gymmanager.ui.format.asString
 import com.harsh.gymmanager.ui.icons.MyGymIcons
 import com.harsh.gymmanager.ui.motion.MyGymMotion
-import com.harsh.gymmanager.ui.screens.settings.DemoPasswordSheet
+import com.harsh.gymmanager.ui.screens.settings.DemoStartSheet
 import com.harsh.gymmanager.ui.theme.MyGymLightColors
 import com.harsh.gymmanager.ui.theme.MyGymRadius
 import com.harsh.gymmanager.ui.theme.MyGymSpace
@@ -128,7 +128,7 @@ fun SignInScreen(auth: AuthRepository) {
     val vm = viewModel { SignInViewModel(auth) }
     val state by vm.state.collectAsStateWithLifecycle()
     val demoMode = LocalDemoMode.current
-    var askingDemoPassword by remember { mutableStateOf(false) }
+    var askingDemo by remember { mutableStateOf(false) }
 
     AnimatedContent(
         targetState = state.awaitingCode,
@@ -142,10 +142,10 @@ fun SignInScreen(auth: AuthRepository) {
         if (awaitingCode) {
             CodeStep(state, vm)
         } else {
-            PhoneStep(state, vm, onTryDemo = demoMode?.let { { askingDemoPassword = true } })
+            PhoneStep(state, vm, onTryDemo = demoMode?.let { { askingDemo = true } })
         }
     }
-    if (askingDemoPassword && demoMode != null) DemoPasswordSheet(demoMode, onDismiss = { askingDemoPassword = false })
+    if (askingDemo && demoMode != null) DemoStartSheet(demoMode, onDismiss = { askingDemo = false })
 }
 
 @Composable
