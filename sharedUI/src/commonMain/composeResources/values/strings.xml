@@ -205,11 +205,9 @@
     <string name="setup_import_body">A CSV from Excel or Google Sheets, with each member’s plan, end date and what they owe.</string>
     <string name="setup_later_title">I’ll add them later</string>
     <string name="setup_later_body">Start with an empty gym and add members as they come in.</string>
-    <string name="setup_next_members">Next: members</string>
     <string name="section_developer">Developer</string>
     <string name="replay_setup">Replay gym setup</string>
     <string name="replay_setup_body">Walks through a new gym’s setup again. Plans you add there are real, so delete them after.</string>
-    <string name="setup_last_step">Last step</string>
     <string name="setup_per_month">%1$s a month</string>
     <string name="buddy_name">Kettu, your setup helper</string>
     <string name="buddy_next_tip">Show another tip</string>
@@ -222,8 +220,6 @@
     <string name="buddy_members_tip">No file handy? Start empty and add members as they walk in.</string>
     <string name="buddy_members_tip_columns">Only Name and Phone are needed. Plan, end date and dues are extras.</string>
     <string name="buddy_done">Your gym is ready. Let’s get to work!</string>
-    <string name="setup_sample_title">Your file can look like this</string>
-    <string name="setup_sample_plan">Plan</string>
     <string name="setup_done_title">You’re all set!</string>
     <string name="setup_done_subtitle">Here’s what’s in your gym so far.</string>
     <string name="setup_done_no_plans">No plans yet. Add them any time in Plans.</string>

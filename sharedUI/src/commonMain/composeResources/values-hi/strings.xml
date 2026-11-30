@@ -205,11 +205,9 @@
     <string name="setup_import_body">Excel या Google Sheets से CSV, जिसमें हर सदस्य का प्लान, खत्म होने की तारीख और बकाया हो।</string>
     <string name="setup_later_title">बाद में जोड़ें</string>
     <string name="setup_later_body">खाली जिम से शुरू करें और सदस्य आते-आते जोड़ें।</string>
-    <string name="setup_next_members">अगला: सदस्य</string>
     <string name="section_developer">डेवलपर</string>
     <string name="replay_setup">जिम सेटअप दोबारा चलाएँ</string>
     <string name="replay_setup_body">नए जिम का सेटअप फिर से दिखाता है। वहाँ जोड़े गए प्लान असली हैं, बाद में हटा दें।</string>
-    <string name="setup_last_step">आखिरी चरण</string>
     <string name="setup_per_month">%1$s प्रति माह</string>
     <string name="buddy_name">केटू, आपका सेटअप साथी</string>
     <string name="buddy_next_tip">एक और सुझाव दिखाएँ</string>
@@ -222,8 +220,6 @@
     <string name="buddy_members_tip">फ़ाइल नहीं है? खाली शुरू करें और सदस्य आते-आते जोड़ें।</string>
     <string name="buddy_members_tip_columns">सिर्फ़ नाम और फ़ोन ज़रूरी हैं। प्लान, तारीख और बकाया अपनी मर्ज़ी से।</string>
     <string name="buddy_done">आपका जिम तैयार है। चलिए काम शुरू करें!</string>
-    <string name="setup_sample_title">आपकी फ़ाइल ऐसी दिख सकती है</string>
-    <string name="setup_sample_plan">प्लान</string>
     <string name="setup_done_title">सब तैयार है!</string>
     <string name="setup_done_subtitle">अब तक आपके जिम में यह है।</string>
     <string name="setup_done_no_plans">अभी कोई प्लान नहीं। प्लान में कभी भी जोड़ें।</string>

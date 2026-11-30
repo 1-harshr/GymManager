@@ -455,6 +455,8 @@ private fun AppContent(
                                 SetupPlansScreen(
                                     replay = entry.toRoute<SetupPlansRoute>().replay,
                                     onDone = { nav.navigate(SetupMembersRoute) { popUpTo<SetupPlansRoute> { inclusive = true } } },
+                                    // Only with a screen behind it, as when replaying from Settings; a new gym's setup starts here.
+                                    onBack = nav.previousBackStackEntry?.let { { nav.popBackStack() } },
                                 )
                             }
                         }
@@ -463,6 +465,9 @@ private fun AppContent(
                                 SetupMembersScreen(
                                     onImport = { nav.navigate(ImportMembersRoute(duringSetup = true)) },
                                     onLater = { finishSetup(0) },
+                                    // Plans was taken off the stack when members opened; bring it back, shown even though the gym
+                                    // may now have plans, with what's saved already ticked.
+                                    onBack = { nav.navigate(SetupPlansRoute(replay = true)) { popUpTo<SetupMembersRoute> { inclusive = true } } },
                                 )
                             }
                         }

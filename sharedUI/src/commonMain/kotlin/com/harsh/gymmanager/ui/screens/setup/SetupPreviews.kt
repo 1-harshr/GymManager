@@ -15,7 +15,7 @@ import com.harsh.gymmanager.ui.theme.MyGymTheme
 private fun MembersStepPreview(dark: Boolean) {
     MyGymTheme(darkTheme = dark) {
         Box(Modifier.fillMaxSize().background(MyGymTheme.colors.bg)) {
-            SetupMembersScreen(onImport = {}, onLater = {})
+            SetupMembersScreen(onImport = {}, onLater = {}, onBack = {})
         }
     }
 }

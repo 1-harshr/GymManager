@@ -1,5 +1,10 @@
 package com.harsh.gymmanager.ui.screens.setup
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.harsh.gymmanager.ui.platform.SystemBackHandler
+import com.harsh.gymmanager.ui.components.MyGymIconButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -85,10 +91,11 @@ private val PlanPreset.nameRes: StringResource
 /**
  * A new gym's first step: tick the plans it sells and price them. [onDone] moves on to members,
  * whether plans were added, the gym had some already, or the owner skipped. [replay] shows the
- * step even when the gym has plans, for testing setup again.
+ * step even when the gym has plans, for testing setup again or coming back from members. [onBack],
+ * when there's a screen behind setup, leaves it.
  */
 @Composable
-fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false) {
+fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false, onBack: (() -> Unit)? = null) {
     val deps = LocalAppDependencies.current
     val vm = viewModel { SetupPlansViewModel(deps.planUseCases, replay) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -107,7 +114,7 @@ fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false) {
         else -> Res.string.buddy_plans_start to BuddyMood.Idle
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        SetupHeader(step = 1, next = stringResource(Res.string.setup_next_members), onSkip = onDone)
+        SetupHeader(step = 1, onBack = onBack, onSkip = onDone)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).screenGutter().padding(top = MyGymSpace.lg, bottom = MyGymSpace.lg),
             verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg),
@@ -224,35 +231,29 @@ private fun PresetRowItem(
 }
 
 /**
- * Which step of setup this is and what comes [next], over a two-part bar; [onSkip] adds a Skip on
- * the right.
+ * Setup's top row: "Step 1 of 2" centred as a quiet heading (the heading font, regular weight,
+ * smaller than the page title), back on the left when there's somewhere to go back to, and Skip on
+ * the right when [onSkip] is given. The label centres on the screen, so it sits in the same place on
+ * every step whichever buttons are there.
  */
 @Composable
-private fun SetupHeader(step: Int, next: String, onSkip: (() -> Unit)? = null) {
+private fun SetupHeader(step: Int, onBack: (() -> Unit)?, onSkip: (() -> Unit)? = null) {
     val colors = MyGymTheme.colors
-    Column(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = MyGymSpace.gutter, vertical = MyGymSpace.sm),
-        verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm),
+    Box(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = MyGymSpace.gutter, vertical = MyGymSpace.sm)
+            .heightIn(min = MyGymSize.touchTarget),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = MyGymSize.touchTarget),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(Res.string.setup_step, step, SETUP_STEPS) + " · " + next,
-                style = MyGymTheme.typography.caption,
-                color = colors.inkMuted,
-            )
-            if (onSkip != null) GhostButton(stringResource(Res.string.skip), onSkip, color = colors.inkMuted)
+        if (onBack != null) {
+            MyGymIconButton(MyGymIcons.ChevronLeft, stringResource(Res.string.back), onBack, Modifier.align(Alignment.CenterStart))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
-            repeat(SETUP_STEPS) { index ->
-                Box(
-                    Modifier.weight(1f).height(4.dp)
-                        .background(if (index < step) colors.accent else colors.surfaceSunken, MyGymRadius.pillShape),
-                )
-            }
+        Text(
+            stringResource(Res.string.setup_step, step, SETUP_STEPS),
+            Modifier.align(Alignment.Center).semantics { heading() },
+            style = MyGymTheme.typography.screenTitle.copy(fontWeight = FontWeight.Normal, fontSize = 22.sp, lineHeight = 26.sp),
+            color = colors.ink,
+        )
+        if (onSkip != null) {
+            GhostButton(stringResource(Res.string.skip), onSkip, Modifier.align(Alignment.CenterEnd), color = colors.inkMuted)
         }
     }
 }
@@ -261,14 +262,16 @@ private const val SETUP_STEPS = 2
 
 /**
  * A new gym's second step: bring members in from a file, or start without them. [onImport] opens
- * the import screen; [onLater] goes on with none.
+ * the import screen; [onLater] goes on with none; [onBack] returns to plans.
  */
 @Composable
-fun SetupMembersScreen(onImport: () -> Unit, onLater: () -> Unit) {
+fun SetupMembersScreen(onImport: () -> Unit, onLater: () -> Unit, onBack: () -> Unit) {
+    // The phone's back gesture goes to plans too, rather than leaving setup half done.
+    SystemBackHandler(enabled = true, onBack = onBack)
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     Column(Modifier.fillMaxSize()) {
-        SetupHeader(step = 2, next = stringResource(Res.string.setup_last_step))
+        SetupHeader(step = 2, onBack = onBack)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).screenGutter().padding(top = MyGymSpace.lg, bottom = MyGymSpace.lg),
             verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg),
@@ -294,7 +297,7 @@ fun SetupMembersScreen(onImport: () -> Unit, onLater: () -> Unit) {
     }
 }
 
-/** The import choice, with a few rows of a sample file so owners can tell whether theirs fits. */
+/** The import choice: what kind of file, and that plans and dues come in with it. */
 @Composable
 private fun ImportChoiceCard(onClick: () -> Unit) {
     val colors = MyGymTheme.colors
@@ -307,38 +310,8 @@ private fun ImportChoiceCard(onClick: () -> Unit) {
             }
             Icon(MyGymIcons.ChevronRight, contentDescription = null, tint = colors.inkMuted, modifier = Modifier.size(20.dp))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
-            Text(stringResource(Res.string.setup_sample_title), style = MyGymTheme.typography.caption, color = colors.inkMuted)
-            Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, MyGymRadius.fieldShape).padding(vertical = MyGymSpace.xs)) {
-                SampleRow(
-                    listOf(stringResource(Res.string.name), stringResource(Res.string.setup_sample_plan), stringResource(Res.string.ends), stringResource(Res.string.due)),
-                    header = true,
-                )
-                SampleRow(listOf("Ravi Kumar", stringResource(Res.string.preset_monthly), "30/11", "₹500"))
-                SampleRow(listOf("Priya Shah", stringResource(Res.string.preset_yearly), "15/03", "–"))
-            }
-        }
     }
 }
-
-@Composable
-private fun SampleRow(cells: List<String>, header: Boolean = false) {
-    val style = if (header) MyGymTheme.typography.caption.copy(fontWeight = MyGymTheme.typography.bodyStrong.fontWeight) else MyGymTheme.typography.caption
-    Row(Modifier.fillMaxWidth().padding(horizontal = MyGymSpace.md, vertical = MyGymSpace.xs)) {
-        cells.forEachIndexed { index, cell ->
-            Text(
-                cell,
-                Modifier.weight(SAMPLE_WEIGHTS[index]),
-                style = style,
-                color = if (header) MyGymTheme.colors.inkMuted else MyGymTheme.colors.ink,
-                maxLines = 1,
-                textAlign = if (index == cells.lastIndex) TextAlign.End else TextAlign.Start,
-            )
-        }
-    }
-}
-
-private val SAMPLE_WEIGHTS = listOf(1.4f, 1f, 0.8f, 0.7f)
 
 @Composable
 private fun IconDisc(icon: ImageVector) {
