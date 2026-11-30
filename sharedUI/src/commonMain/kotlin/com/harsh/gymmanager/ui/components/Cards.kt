@@ -189,6 +189,24 @@ fun MemberTile(
 
 private val TILE_PHOTO = 64.dp
 
+/**
+ * A heads-up the user should read before going on, in the amber "expiring" tone so it doesn't
+ * blend in with ordinary muted helper text.
+ */
+@Composable
+fun WarningNote(text: String, modifier: Modifier = Modifier) {
+    val colors = MyGymTheme.colors
+    Row(
+        modifier.fillMaxWidth().background(colors.statusExpiringSoft, MyGymRadius.fieldShape)
+            .padding(horizontal = MyGymSpace.md, vertical = MyGymSpace.sm),
+        horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm),
+    ) {
+        // Nudged down so the icon centres on the first line rather than the whole block.
+        Icon(MyGymIcons.Info, contentDescription = null, tint = colors.statusExpiring, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+        Text(text, Modifier.weight(1f), style = MyGymTheme.typography.caption, color = colors.statusExpiring)
+    }
+}
+
 /** A number with its label in the Home grid. */
 @Composable
 fun StatTile(label: String, value: String, tone: BadgeTone, modifier: Modifier = Modifier) {

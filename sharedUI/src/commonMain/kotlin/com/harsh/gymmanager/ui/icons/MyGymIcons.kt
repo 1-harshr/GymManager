@@ -102,6 +102,7 @@ object MyGymIcons {
             "M5 18H3",
         )
     }
+    val Info by lazy { lucide("Info", circle(12f, 12f, 10f), "M12 16v-4", "M12 8h.01") }
     val Clock by lazy { lucide("Clock", circle(12f, 12f, 10f), "M12 6v6l4 2") }
     val TrendingUp by lazy { lucide("TrendingUp", "M16 7h6v6", "m22 7-8.5 8.5-5-5L2 17") }
     val TrendingDown by lazy { lucide("TrendingDown", "M16 17h6v-6", "m22 17-8.5-8.5-5 5L2 7") }

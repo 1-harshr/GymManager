@@ -5,6 +5,7 @@ import com.harsh.gymmanager.ui.format.durationLabel
 import com.harsh.gymmanager.domain.suggestions.PLAN_LENGTHS
 import com.harsh.gymmanager.ui.components.LoadingMark
 import com.harsh.gymmanager.ui.components.SuggestionChips
+import com.harsh.gymmanager.ui.components.WarningNote
 import com.harsh.gymmanager.ui.components.rememberDiscardGuard
 import gymmanager.sharedui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -96,11 +97,7 @@ fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
                 error = state.priceError?.asString(), prefix = "₹", keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
             )
             if (state.isEditing) {
-                Text(
-                    stringResource(Res.string.plan_edit_note),
-                    style = MyGymTheme.typography.caption,
-                    color = MyGymTheme.colors.inkMuted,
-                )
+                WarningNote(stringResource(Res.string.plan_edit_note))
             }
         }
         // Next to the button, not at the end of the form, so a failed save is never off screen.

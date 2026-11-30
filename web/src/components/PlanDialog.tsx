@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { durationLabel, LENGTH_CHIPS } from '@/lib/domain'
@@ -87,7 +88,13 @@ function PlanForm({ plan, onClose, onSaved }: { plan: Plan | null; onClose: () =
       <Field label="Price" error={tried && priceValue === null ? 'Enter a price in rupees' : null}>
         <MoneyInput value={price} onChange={setPrice} invalid={tried && priceValue === null} />
       </Field>
-      {plan ? <p className="text-caption text-muted">Changes apply to memberships you sell from now on. Ones already sold keep their price and dates.</p> : null}
+      {/* Amber, like the app's note: it's easy to miss that a price change won't touch memberships already sold. */}
+      {plan ? (
+        <p className="flex gap-2 rounded-[14px] bg-expiring-soft px-3 py-2 text-caption text-expiring">
+          <Info className="mt-px size-4 shrink-0" aria-hidden />
+          Changes apply to memberships you sell from now on. Ones already sold keep their price and dates.
+        </p>
+      ) : null}
       {error ? <p className="text-caption text-due">{error}</p> : null}
       <div className="flex justify-end gap-2">
         <Button type="button" kind="ghost" onClick={onClose}>
