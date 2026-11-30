@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -34,7 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.harsh.gymmanager.ui.components.Avatar
 import com.harsh.gymmanager.ui.components.Badge
 import com.harsh.gymmanager.ui.components.BadgeTone
-import com.harsh.gymmanager.ui.components.GhostButton
+import com.harsh.gymmanager.ui.components.ButtonKind
+import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.MyGymIconButton
 import com.harsh.gymmanager.ui.components.MyGymSwitch
 import com.harsh.gymmanager.ui.components.SectionHeader
@@ -50,7 +52,8 @@ import com.harsh.gymmanager.ui.theme.MyGymTheme
  *
  * Order: who's signed in (with Sign out) first, then the gym, messages and alerts, the app's look,
  * and the rest. Each group is one card of compact rows (icon, title, value, ›) rather than a card
- * and a button per setting. Delete account sits alone at the very bottom, away from Sign out.
+ * and a button per setting. Sign out is a button in the account card; Delete account is a danger
+ * button alone at the very bottom, away from Sign out.
  */
 
 @Composable
@@ -61,7 +64,7 @@ private fun SettingsRedesign() {
     var morning by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxSize().background(colors.bg)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = MyGymSpace.gutter, vertical = MyGymSpace.md),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = MyGymSpace.gutter, vertical = MyGymSpace.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md),
         ) {
@@ -75,17 +78,15 @@ private fun SettingsRedesign() {
         ) {
             // Who's signed in, and the way out, first.
             Group {
-                Row(
-                    Modifier.fillMaxWidth().padding(MyGymSpace.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md),
-                ) {
-                    Avatar("Gallery Harsh", null, size = 44.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text("Signed in as", style = MyGymTheme.typography.caption, color = colors.inkMuted)
-                        Text("galleryharsh1@gmail.com", style = MyGymTheme.typography.bodyStrong, maxLines = 1)
+                Column(Modifier.padding(MyGymSpace.lg), verticalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
+                        Avatar("Gallery Harsh", null, size = 44.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text("Signed in as", style = MyGymTheme.typography.caption, color = colors.inkMuted)
+                            Text("galleryharsh1@gmail.com", style = MyGymTheme.typography.bodyStrong, maxLines = 1)
+                        }
                     }
-                    GhostButton("Sign out", {})
+                    MyGymButton("Sign out", {}, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
                 }
             }
 
@@ -151,13 +152,7 @@ private fun SettingsRedesign() {
 
             Spacer(Modifier.height(MyGymSpace.md))
             // Far from Sign out on purpose: deleting can't be undone.
-            Text(
-                "Delete account",
-                Modifier.fillMaxWidth().clickable {}.padding(vertical = MyGymSpace.md),
-                style = MyGymTheme.typography.bodyStrong,
-                color = colors.statusDue,
-                textAlign = TextAlign.Center,
-            )
+            MyGymButton("Delete account", {}, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)
             Text(
                 "Version 0.1.0",
                 Modifier.fillMaxWidth(),
