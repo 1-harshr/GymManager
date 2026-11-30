@@ -2,6 +2,8 @@ package com.harsh.gymmanager.ui.screens.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +64,6 @@ import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.MyGymSwitch
 import com.harsh.gymmanager.ui.components.PushedHeader
 import com.harsh.gymmanager.ui.components.SectionHeader
-import com.harsh.gymmanager.ui.components.SegmentedControl
 import com.harsh.gymmanager.ui.format.formatSignInPhone
 import com.harsh.gymmanager.ui.icons.MyGymIcons
 import com.harsh.gymmanager.ui.isOwnerOrNoAccount
@@ -108,6 +109,17 @@ fun SettingsScreen(
     val isOwner = isOwnerOrNoAccount
     val uriHandler = LocalUriHandler.current
     var editingHome by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<Picking?>(null) }
+    val themeLabels = mapOf(
+        ThemeMode.SYSTEM to stringResource(Res.string.theme_system),
+        ThemeMode.LIGHT to stringResource(Res.string.theme_light),
+        ThemeMode.DARK to stringResource(Res.string.theme_dark),
+    )
+    val languageLabels = mapOf(
+        AppLanguage.SYSTEM to stringResource(Res.string.language_system),
+        AppLanguage.ENGLISH to stringResource(Res.string.language_english),
+        AppLanguage.HINDI to stringResource(Res.string.language_hindi),
+    )
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PushedHeader(stringResource(Res.string.settings), onBack)
@@ -155,23 +167,19 @@ fun SettingsScreen(
                     )
                     RowDivider()
                 }
-                LabelledControl(stringResource(Res.string.section_appearance)) {
-                    val themeLabels = mapOf(
-                        ThemeMode.SYSTEM to stringResource(Res.string.theme_system),
-                        ThemeMode.LIGHT to stringResource(Res.string.theme_light),
-                        ThemeMode.DARK to stringResource(Res.string.theme_dark),
-                    )
-                    SegmentedControl(ThemeMode.entries, settings.theme, { it?.let(onThemeChange) }, { themeLabels.getValue(it) })
-                }
-                RowDivider(inset = false)
-                LabelledControl(stringResource(Res.string.section_language)) {
-                    val languageLabels = mapOf(
-                        AppLanguage.SYSTEM to stringResource(Res.string.language_system),
-                        AppLanguage.ENGLISH to stringResource(Res.string.language_english),
-                        AppLanguage.HINDI to stringResource(Res.string.language_hindi),
-                    )
-                    SegmentedControl(AppLanguage.entries, settings.language, { it?.let(onLanguageChange) }, { languageLabels.getValue(it) })
-                }
+                SettingsNavRow(
+                    MyGymIcons.Moon,
+                    stringResource(Res.string.section_appearance),
+                    themeLabels.getValue(settings.theme),
+                    onClick = { picking = Picking.Theme },
+                )
+                RowDivider()
+                SettingsNavRow(
+                    MyGymIcons.Globe,
+                    stringResource(Res.string.section_language),
+                    languageLabels.getValue(settings.language),
+                    onClick = { picking = Picking.Language },
+                )
             }
 
             GroupHeader(stringResource(Res.string.section_more))
@@ -223,6 +231,50 @@ fun SettingsScreen(
     }
 
     if (editingHome) HomeScreenSheet(settings.homeFeatures, onHomeFeaturesChange, onDismiss = { editingHome = false })
+    when (picking) {
+        Picking.Theme -> ChoiceSheet(
+            stringResource(Res.string.section_appearance), ThemeMode.entries, settings.theme, themeLabels::getValue,
+            onPick = onThemeChange, onDismiss = { picking = null },
+        )
+        Picking.Language -> ChoiceSheet(
+            stringResource(Res.string.section_language), AppLanguage.entries, settings.language, languageLabels::getValue,
+            onPick = onLanguageChange, onDismiss = { picking = null },
+        )
+        null -> Unit
+    }
+}
+
+/** Which choice sheet is open. */
+private enum class Picking { Theme, Language }
+
+/** Pick one of a few choices; picking saves and closes. */
+@Composable
+private fun <T> ChoiceSheet(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit, onDismiss: () -> Unit) {
+    MyGymBottomSheet(onDismiss) {
+        Text(title, style = MyGymTheme.typography.title)
+        Column(Modifier.selectableGroup()) {
+            options.forEach { option ->
+                val on = option == selected
+                Row(
+                    Modifier.fillMaxWidth()
+                        .selectable(selected = on, role = Role.RadioButton) {
+                            onPick(option)
+                            onDismiss()
+                        }
+                        .heightIn(min = 52.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        label(option),
+                        Modifier.weight(1f),
+                        style = if (on) MyGymTheme.typography.bodyStrong else MyGymTheme.typography.body,
+                        color = MyGymTheme.colors.ink,
+                    )
+                    if (on) Icon(MyGymIcons.Check, contentDescription = null, tint = MyGymTheme.colors.accent, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
 }
 
 /** Who's signed in. Only information: signing out and deleting are at the bottom of the screen. */
@@ -466,10 +518,9 @@ private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Between rows; inset past the icon so it reads as one list, or full width above a labelled control. */
+/** Between rows, inset past the icon so the card reads as one list. */
 @Composable
-private fun RowDivider(inset: Boolean = true) =
-    HorizontalDivider(Modifier.padding(start = if (inset) 64.dp else 0.dp), color = MyGymTheme.colors.line)
+private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 64.dp), color = MyGymTheme.colors.line)
 
 @Composable
 private fun Chevron() = Icon(MyGymIcons.ChevronRight, contentDescription = null, tint = MyGymTheme.colors.inkMuted, modifier = Modifier.size(20.dp))
@@ -508,14 +559,5 @@ internal fun SettingsNavRow(
             if (value != null) Text(value, style = MyGymTheme.typography.caption, color = MyGymTheme.colors.inkMuted)
         }
         Chevron()
-    }
-}
-
-/** A setting picked from a few choices: its name above a segmented control. */
-@Composable
-private fun LabelledControl(label: String, control: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(MyGymSpace.lg), verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
-        Text(label, style = MyGymTheme.typography.bodyStrong)
-        control()
     }
 }
