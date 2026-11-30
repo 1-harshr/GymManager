@@ -693,7 +693,6 @@
     <string name="err_signin_identity_no_phone">उस अकाउंट से साइन इन नहीं हो सका। फिर कोशिश करें, या कोई दूसरा अकाउंट चुनें।</string>
     <string name="signin_google">Google से जारी रखें</string>
     <string name="signin_apple">Apple से जारी रखें</string>
-    <string name="signin_signing_in">साइन इन हो रहा है…</string>
     <string name="signin_or_phone">या अपने मोबाइल नंबर से</string>
     <string name="err_no_connection">इंटरनेट कनेक्शन नहीं है। जाँचकर फिर कोशिश करें।</string>
     <string name="section_account">खाता</string>

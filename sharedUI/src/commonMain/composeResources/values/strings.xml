@@ -693,7 +693,6 @@
     <string name="err_signin_identity_no_phone">Couldn’t sign in with that account. Try again, or pick another one.</string>
     <string name="signin_google">Continue with Google</string>
     <string name="signin_apple">Continue with Apple</string>
-    <string name="signin_signing_in">Signing in…</string>
     <string name="signin_or_phone">or use your mobile number</string>
     <string name="err_no_connection">No internet connection. Check it and try again.</string>
     <string name="section_account">Account</string>
