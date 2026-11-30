@@ -351,8 +351,10 @@ private fun IdentityButtons(identity: IdentitySignIn, state: SignInUiState, vm: 
         if (status != null) {
             Text(
                 status,
+                modifier = Modifier.fillMaxWidth(),
                 style = MyGymTheme.typography.caption,
                 color = if (error != null) MyGymTheme.colors.statusDue else MyGymTheme.colors.inkMuted,
+                textAlign = TextAlign.Center,
             )
         }
     }
