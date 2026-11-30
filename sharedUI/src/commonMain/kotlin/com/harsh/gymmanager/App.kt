@@ -514,10 +514,11 @@ private fun AppContent(
                                 SellMembershipScreen(
                                     memberId = memberId,
                                     onBack = { nav.popBackStack() },
-                                    onSold = { membershipId ->
+                                    onSold = { membershipId, paidNow ->
                                         nav.popBackStack()
                                         toast(Res.string.membership_saved)
-                                        whatsApp.offer(MessageRequest.Receipt(memberId, membershipId))
+                                        // Pay later: nothing was paid, so there's no receipt to send yet.
+                                        if (paidNow) whatsApp.offer(MessageRequest.Receipt(memberId, membershipId))
                                     },
                                     onAddPlan = { nav.navigate(PlanEditRoute()) },
                                 )

@@ -58,7 +58,7 @@ import com.harsh.gymmanager.ui.theme.MyGymTheme
 import com.harsh.gymmanager.ui.theme.screenGutter
 
 @Composable
-fun SellMembershipScreen(memberId: String, onBack: () -> Unit, onSold: (membershipId: String) -> Unit, onAddPlan: () -> Unit) {
+fun SellMembershipScreen(memberId: String, onBack: () -> Unit, onSold: (membershipId: String, paidNow: Boolean) -> Unit, onAddPlan: () -> Unit) {
     val deps = LocalAppDependencies.current
     val vm = viewModel(key = "sell-$memberId") { SellMembershipViewModel(memberId, deps.planUseCases, deps.membershipUseCases) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -68,7 +68,7 @@ fun SellMembershipScreen(memberId: String, onBack: () -> Unit, onSold: (membersh
     val member by memberFlow.collectAsState(null)
 
     LaunchedEffect(vm) {
-        vm.events.collect { if (it is SellMembershipEvent.Sold) onSold(it.membershipId) }
+        vm.events.collect { if (it is SellMembershipEvent.Sold) onSold(it.membershipId, it.paidNow) }
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {

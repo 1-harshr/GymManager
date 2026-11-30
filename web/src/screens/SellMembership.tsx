@@ -92,6 +92,9 @@ function SellForm({ member, memberships, plans }: { member: NonNullable<ReturnTy
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
+  // Days covered, both ends counted; blank rather than negative while the end is before the start.
+  const lengthText = (s: string, e: string) => (e >= s ? String(daysBetween(s, e) + 1) : '')
+
   const customised = !!plan && (end !== planEnd(plan, start) || priceValue !== plan.default_price)
 
   function changeStart(s: string) {
@@ -101,12 +104,12 @@ function SellForm({ member, memberships, plans }: { member: NonNullable<ReturnTy
     else if (Number(days) >= 1) e = addDays(s, Number(days) - 1)
     setStart(s)
     setEnd(e)
-    setDays(String(daysBetween(s, e) + 1))
+    setDays(lengthText(s, e))
     setTouched(true)
   }
   function changeEnd(e: string) {
     setEnd(e)
-    if (e && start) setDays(String(daysBetween(start, e) + 1))
+    if (e && start) setDays(lengthText(start, e))
     setTouched(true)
   }
   function changeDays(d: string) {
@@ -146,10 +149,10 @@ function SellForm({ member, memberships, plans }: { member: NonNullable<ReturnTy
   function submit() {
     const problem = !plan
       ? 'Choose a plan'
-      : !start || !end || !(Number(days) >= 1)
-        ? 'Choose the dates'
-        : end < start
-          ? 'End date can’t be before the start date'
+      : start && end && end < start
+        ? 'End date can’t be before the start date'
+        : !start || !end || !(Number(days) >= 1)
+          ? 'Choose the dates'
           : priceValue === null
             ? 'Enter a price in rupees'
             : discountValue === null
@@ -168,7 +171,8 @@ function SellForm({ member, memberships, plans }: { member: NonNullable<ReturnTy
         guard.release()
         toast('Membership saved')
         navigate(-1)
-        if (sold) offer([receipt(member, gym.gym.name, sold)])
+        // Pay later: nothing was paid, so there's no receipt to send yet.
+        if (sold && sold.payments.length > 0) offer([receipt(member, gym.gym.name, sold)])
       },
       onError: (e) => setError(explain(e)),
     })
