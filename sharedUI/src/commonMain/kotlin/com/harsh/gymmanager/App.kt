@@ -560,6 +560,7 @@ private fun AppContent(
                                     onBack = { nav.popBackStack() },
                                     onOpenMember = { nav.navigate(MemberDetailRoute(it)) },
                                     onOpenGoneQuiet = { nav.navigate(GoneQuietRoute) },
+                                    onSellMembership = { nav.navigate(SellMembershipRoute(it)) },
                                 )
                             }
                         }

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { MessageCircle, Search, UserCheck, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { longDate } from '@/lib/dates'
-import { byName, matchesQuery, type MemberView } from '@/lib/domain'
+import { asksBeforeCheckIn, byName, matchesQuery, type MemberView } from '@/lib/domain'
 import { formatRupees, plural } from '@/lib/format'
 import { useGym } from '@/data/session'
 import { useMemberSummaries, useToday, useWrite } from '@/data/queries'
@@ -14,6 +14,7 @@ import { Avatar } from '@/components/Media'
 import { StatusBadge } from '@/components/MemberBits'
 import { Badge, DueBadge } from '@/components/bits'
 import { openWhatsApp } from '@/components/WhatsApp'
+import { CheckInAskSheet } from '@/components/CheckInAsk'
 import { Card, EmptyState, IconButton, Skeleton, cx } from '@/components/ui'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -36,6 +37,8 @@ export function Attendance() {
   const checkIns = useCheckIns(today)
   const quiet = useGoneQuiet()
   const [query, setQuery] = useState('')
+  const [asking, setAsking] = useState<MemberView | null>(null)
+  const navigate = useNavigate()
 
   const byId = useMemo(() => new Map((members.data ?? []).map((m) => [m.member_id, m])), [members.data])
   const inToday = useMemo(() => new Set((checkIns.data ?? []).map((c) => c.member_id)), [checkIns.data])
@@ -49,19 +52,24 @@ export function Attendance() {
   })
 
   const write = useWrite((action: () => Promise<void>) => action())
+  const record = (m: MemberView) =>
+    write.mutate(() => checkIn(membership.gym.id, m.member_id), {
+      onSuccess: () => {
+        toast(checkedInNote(m))
+        setQuery('')
+        setAsking(null)
+      },
+      onError: (e) => toast(explain(e)),
+    })
   const add = (m: MemberView) => {
     if (inToday.has(m.member_id)) {
       toast(`${m.name} is already checked in today`)
       setQuery('')
       return
     }
-    write.mutate(() => checkIn(membership.gym.id, m.member_id), {
-      onSuccess: () => {
-        toast(checkedInNote(m))
-        setQuery('')
-      },
-      onError: (e) => toast(explain(e)),
-    })
+    // No membership, or one that has ended: ask before letting them in.
+    if (asksBeforeCheckIn(m.status, !!m.paused_until)) setAsking(m)
+    else record(m)
   }
   const undo = (c: CheckIn, m: MemberView) =>
     write.mutate(() => undoCheckIn(c.id), { onSuccess: () => toast(`Check-in for ${m.name} undone`), onError: (e) => toast(explain(e)) })
@@ -134,6 +142,16 @@ export function Attendance() {
         </div>
         <GoneQuiet items={quiet.items} loaded={quiet.loaded} />
       </div>
+      {asking ? (
+        <CheckInAskSheet
+          name={asking.name}
+          status={asking.status}
+          busy={write.isPending}
+          onAddMembership={() => navigate(`/members/${asking.member_id}/sell`)}
+          onCheckIn={() => record(asking)}
+          onClose={() => setAsking(null)}
+        />
+      ) : null}
     </>
   )
 }

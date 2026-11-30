@@ -4,7 +4,7 @@ import { Archive, MessageCircle, Pause, Pencil, Phone, Play, RotateCcw, Trash2, 
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { addDays, age, daysBetween, fullDate, shortDate, shortMonthOf, startOfWeek, type IsoDate } from '@/lib/dates'
-import { charged, dateRange, due, GENDER_LABEL, MODE_LABEL, memberStatus, paid, pauseOn, pauseRunning, reminderCandidates, statusLabel, statusTone, withStatus } from '@/lib/domain'
+import { asksBeforeCheckIn, charged, dateRange, due, GENDER_LABEL, MODE_LABEL, memberStatus, paid, pauseOn, pauseRunning, reminderCandidates, statusLabel, statusTone, withStatus } from '@/lib/domain'
 import { formatPhone, formatRupees, plural } from '@/lib/format'
 import type { Member, MembershipRecord, Payment } from '@/lib/types'
 import { receipt, reminder, welcome, whatsAppNumber } from '@/lib/whatsapp'
@@ -17,6 +17,7 @@ import { Avatar } from '@/components/Media'
 import { Badge, DateInput, Menu } from '@/components/bits'
 import { RecordPaymentSheet } from '@/components/RecordPayment'
 import { useOfferWhatsApp } from '@/components/WhatsApp'
+import { CheckInAskSheet } from '@/components/CheckInAsk'
 import { Button, Card, ConfirmSheet, EmptyState, Field, IconButton, LinkButton, Sheet, Skeleton, cx } from '@/components/ui'
 
 type Confirm =
@@ -37,6 +38,8 @@ export function MemberDetail() {
   const [paying, setPaying] = useState<MembershipRecord | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [pausing, setPausing] = useState<MembershipRecord | null>(null)
+  // Asking before checking in someone with no membership or one that has ended.
+  const [askingCheckIn, setAskingCheckIn] = useState(false)
 
   const list = memberships.data ?? []
   const latestEnd = list.reduce<string | null>((max, m) => (!max || m.end_date > max ? m.end_date : max), null)
@@ -82,6 +85,12 @@ export function MemberDetail() {
       },
       onError: (e) => toast(explain(e)),
     })
+  const recordCheckIn = (who: Member) => {
+    const note = runningPause
+      ? ' · membership is paused'
+      : status === 'EXPIRED' ? ' · membership has ended' : status === 'NONE' ? ' · no membership yet' : totalDue > 0 ? ` · ${formatRupees(totalDue)} due` : ''
+    run(() => checkIn(gym.gym.id, who.id).then(() => ({ error: null })), `${who.name} checked in${note}`, () => setAskingCheckIn(false))
+  }
 
   return (
     <>
@@ -194,12 +203,7 @@ export function MemberDetail() {
               visits={visits.data}
               today={today}
               busy={write.isPending}
-              onCheckIn={() => {
-                const note = runningPause
-                  ? ' · membership is paused'
-                  : status === 'EXPIRED' ? ' · membership has ended' : status === 'NONE' ? ' · no membership yet' : totalDue > 0 ? ` · ${formatRupees(totalDue)} due` : ''
-                run(() => checkIn(gym.gym.id, m.id).then(() => ({ error: null })), `${m.name} checked in${note}`)
-              }}
+              onCheckIn={() => (asksBeforeCheckIn(status, !!runningPause) ? setAskingCheckIn(true) : recordCheckIn(m))}
               onUndo={(c) => run(() => undoCheckIn(c.id).then(() => ({ error: null })), `Check-in for ${m.name} undone`)}
             />
           ) : null}
@@ -255,6 +259,16 @@ export function MemberDetail() {
         </div>
       )}
 
+      {m && askingCheckIn ? (
+        <CheckInAskSheet
+          name={m.name}
+          status={status}
+          busy={write.isPending}
+          onAddMembership={sell}
+          onCheckIn={() => recordCheckIn(m)}
+          onClose={() => setAskingCheckIn(false)}
+        />
+      ) : null}
       {m && confirm?.kind === 'member' ? (
         <ConfirmSheet
           open
