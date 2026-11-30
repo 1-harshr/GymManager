@@ -117,6 +117,3 @@ private val DEMO_MEMBERS = listOf(
     // Joined but hasn't bought a plan yet.
     DemoMember("Ravi Shankar", Gender.MALE, -2, emptyList()),
 )
-
-/** The password the demo sheet asks for, so data isn't added by a stray tap. */
-const val DEMO_PASSWORD = "0000"

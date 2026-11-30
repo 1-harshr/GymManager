@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.harsh.gymmanager.domain.demo.DEMO_PASSWORD
 import com.harsh.gymmanager.domain.demo.DemoDataUseCase
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,8 +32,6 @@ class DemoMode(
         // A demo left running when the app was closed is gone; the app always opens on real data.
         deleteDemoFile()
     }
-
-    fun isPassword(text: String): Boolean = text == DEMO_PASSWORD
 
     /** Builds the demo data and switches to it. */
     suspend fun start(): Result<Unit> = switching.withLock {

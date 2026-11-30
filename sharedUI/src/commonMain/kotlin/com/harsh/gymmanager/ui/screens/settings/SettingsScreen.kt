@@ -5,14 +5,8 @@ import com.harsh.gymmanager.ui.platform.isDebugBuild
 import androidx.compose.ui.platform.LocalUriHandler
 import com.harsh.gymmanager.ui.PRIVACY_URL
 import com.harsh.gymmanager.ui.WEB_APP_URL
-import org.jetbrains.compose.resources.StringResource
-import com.harsh.gymmanager.ui.components.MyGymTextField
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import com.harsh.gymmanager.LocalDemoMode
 import com.harsh.gymmanager.DemoMode
-import com.harsh.gymmanager.domain.demo.DEMO_PASSWORD
 import com.harsh.gymmanager.domain.repository.AuthState
 import com.harsh.gymmanager.ui.LocalGymRepository
 import com.harsh.gymmanager.ui.isOwnerOrNoAccount
@@ -311,8 +305,8 @@ internal fun timeLabel(minuteOfDay: Int): String {
 }
 
 /**
- * Sample data for showing the app, opened in its own space after the demo password. During a demo
- * the card offers the way back instead.
+ * Sample data for showing the app, opened in its own space. During a demo the card offers the way
+ * back instead.
  */
 @Composable
 private fun DemoCard(demoMode: DemoMode) {
@@ -331,50 +325,40 @@ private fun DemoCard(demoMode: DemoMode) {
             MyGymButton(stringResource(Res.string.demo_start), { asking = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
         }
     }
-    if (asking) DemoPasswordSheet(demoMode, onDismiss = { asking = false })
+    if (asking) DemoStartSheet(demoMode, onDismiss = { asking = false })
 }
 
-/** Asks for the demo password, then builds the demo; the app switches to it when ready. Also on the sign-in screen. */
+/**
+ * Says what the demo does, then builds it; the app switches to it when ready. No password: the demo
+ * never touches the gym's records, so there's nothing to guard. Also on the sign-in screen.
+ */
 @Composable
-internal fun DemoPasswordSheet(demoMode: DemoMode, onDismiss: () -> Unit) {
+internal fun DemoStartSheet(demoMode: DemoMode, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<StringResource?>(null) }
+    var failed by remember { mutableStateOf(false) }
     var starting by remember { mutableStateOf(false) }
     fun start() {
         if (starting) return
-        if (!demoMode.isPassword(password)) {
-            error = Res.string.demo_wrong_password
-            return
-        }
         starting = true
+        failed = false
         scope.launch {
             demoMode.start().onFailure {
                 starting = false
-                error = Res.string.demo_failed
+                failed = true
             }
         }
     }
     MyGymBottomSheet(onDismiss = { if (!starting) onDismiss() }) {
         Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
             Text(stringResource(Res.string.demo_start), style = MyGymTheme.typography.title)
-            Text(stringResource(Res.string.demo_sheet_body, DEMO_PASSWORD), style = MyGymTheme.typography.body, color = MyGymTheme.colors.inkMuted)
+            Text(stringResource(Res.string.demo_sheet_body), style = MyGymTheme.typography.body, color = MyGymTheme.colors.inkMuted)
+            if (failed) Text(stringResource(Res.string.demo_failed), style = MyGymTheme.typography.caption, color = MyGymTheme.colors.statusDue)
         }
-        MyGymTextField(
-            password,
-            { password = it.filter(Char::isDigit).take(8); error = null },
-            stringResource(Res.string.demo_password),
-            keyboardType = KeyboardType.NumberPassword,
-            visualTransformation = PasswordVisualTransformation(),
-            error = error?.let { stringResource(it) },
-            imeAction = ImeAction.Done,
-            onDone = ::start,
-        )
         MyGymButton(
             stringResource(if (starting) Res.string.demo_starting else Res.string.demo_start),
             ::start,
             Modifier.fillMaxWidth(),
-            enabled = !starting && password.isNotEmpty(),
+            enabled = !starting,
         )
     }
 }

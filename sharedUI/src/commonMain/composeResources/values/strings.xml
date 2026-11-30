@@ -342,9 +342,7 @@
     <string name="demo_active_body">You’re looking at sample data. Your gym’s records are safe and come back when you exit.</string>
     <string name="demo_start">Start demo</string>
     <string name="demo_starting">Setting up demo…</string>
-    <string name="demo_sheet_body">Sample data opens in its own space. Exit the demo any time to return to your records, unchanged. The password is %1$s.</string>
-    <string name="demo_password">Password</string>
-    <string name="demo_wrong_password">Wrong password</string>
+    <string name="demo_sheet_body">Sample data opens in its own space. Exit the demo any time to return to your records, unchanged.</string>
     <string name="demo_failed">Couldn’t start the demo. Try again.</string>
     <string name="section_about">About</string>
     <string name="version">Version %1$s</string>
