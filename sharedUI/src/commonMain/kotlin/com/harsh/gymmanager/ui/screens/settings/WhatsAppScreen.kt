@@ -222,7 +222,8 @@ private fun TestCard(testing: Boolean, onSend: (String) -> Unit) {
             value = phone,
             onValueChange = { phone = it },
             label = stringResource(Res.string.wa_test_number),
-            keyboardType = KeyboardType.Phone,
+            // A plain number pad, not the dialer pad with Pause, Wait, # and *.
+            keyboardType = KeyboardType.Number,
             imeAction = ImeAction.Done,
         )
         MyGymButton(stringResource(Res.string.wa_test_send), { onSend(phone) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary, enabled = !testing && phone.isNotBlank())

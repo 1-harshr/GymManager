@@ -78,6 +78,9 @@ export function dateRange(start: IsoDate, end: IsoDate): string {
   return start.slice(0, 4) === end.slice(0, 4) ? `${short(start)} – ${full(end)}` : `${full(start)} – ${full(end)}`
 }
 
+/** The most digits a phone field takes: "91" plus a 10-digit mobile. */
+export const MAX_PHONE_DIGITS = 12
+
 /** Indian mobile: 10 digits once a leading 91 or 0 and spreadsheet ".0" are dropped; null otherwise. */
 export function normalizeIndianPhone(raw: string | null | undefined): string | null {
   if (!raw) return null
