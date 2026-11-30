@@ -833,6 +833,8 @@
     <string name="delete_hand_over_body">You’re the only owner of %1$s and others work there. Make one of them an owner from Staff, then come back to delete your account.</string>
     <string name="delete_open_staff">Open Staff</string>
     <string name="delete_account_confirm">Delete my account</string>
+    <string name="delete_account_confirm_title">Delete your account?</string>
+    <string name="delete_account_confirm_body">You’ll be signed out right away. This can’t be undone.</string>
     <string name="delete_account_and_gym_confirm">Delete my account and gym</string>
     <string name="deleting_account">Deleting…</string>
     <string name="delete_account_check_failed">Couldn’t check your account</string>

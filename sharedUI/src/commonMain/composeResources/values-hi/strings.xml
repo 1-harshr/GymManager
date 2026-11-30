@@ -833,6 +833,8 @@
     <string name="delete_hand_over_body">आप %1$s के अकेले मालिक हैं और वहाँ दूसरे लोग भी काम करते हैं। स्टाफ़ में जाकर उनमें से किसी को मालिक बनाएँ, फिर अपना खाता मिटाने के लिए वापस आएँ।</string>
     <string name="delete_open_staff">स्टाफ़ खोलें</string>
     <string name="delete_account_confirm">मेरा खाता मिटाएँ</string>
+    <string name="delete_account_confirm_title">अपना खाता मिटाएँ?</string>
+    <string name="delete_account_confirm_body">आप तुरंत साइन आउट हो जाएँगे। यह वापस नहीं होगा।</string>
     <string name="delete_account_and_gym_confirm">मेरा खाता और जिम मिटाएँ</string>
     <string name="deleting_account">मिटा रहे हैं…</string>
     <string name="delete_account_check_failed">आपका खाता जाँच नहीं पाए</string>
