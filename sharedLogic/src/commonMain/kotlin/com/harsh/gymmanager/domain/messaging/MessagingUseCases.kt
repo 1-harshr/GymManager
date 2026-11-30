@@ -62,7 +62,8 @@ class MessagingUseCases(
             memberName = member.name,
             whatsAppNumber = number,
             gymName = gymName(),
-            receiptNumber = if (payment != null) "${membership.id}-${payment.id}" else membership.id.toString(),
+            // A payment's receipt is numbered by that payment alone; the sale's by its membership.
+            receiptNumber = receiptNumber(payment?.id ?: membership.id),
             planName = membership.planName,
             startDate = membership.startDate,
             endDate = membership.endDate,

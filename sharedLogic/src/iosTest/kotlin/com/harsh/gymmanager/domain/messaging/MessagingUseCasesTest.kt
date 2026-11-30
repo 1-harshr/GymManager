@@ -109,12 +109,14 @@ class MessagingUseCasesTest {
         assertEquals(1000, sale.amountPaid)
         assertEquals(500, sale.amountDue)
         assertNull(sale.payment)
+        assertEquals(membership.id, sale.receiptNumber)
 
         val paymentId = payments.recordPayment(membership.id, 500, PaymentMode.UPI).getOrThrow()
         val receipt = assertNotNull(messaging.receipt(id, membership.id, paymentId))
         assertEquals(500, receipt.payment?.amount)
         assertEquals(0, receipt.amountDue)
-        assertEquals("${membership.id}-$paymentId", receipt.receiptNumber)
+        // Local ids are numbers, so they read as they are; each receipt names only its own record.
+        assertEquals(paymentId, receipt.receiptNumber)
     }
 
     @Test
