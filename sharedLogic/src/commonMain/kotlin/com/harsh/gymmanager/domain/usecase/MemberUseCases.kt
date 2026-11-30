@@ -18,16 +18,25 @@ enum class MemberFilter { ALL, ACTIVE, EXPIRING_SOON, EXPIRED, NO_MEMBERSHIP, WI
 class ObserveMembersUseCase(private val repository: MemberRepository) {
     operator fun invoke(query: String = "", filter: MemberFilter = MemberFilter.ALL): Flow<List<MemberSummary>> =
         repository.observeMembers(query, archived = filter == MemberFilter.ARCHIVED).map { members ->
-            when (filter) {
-                MemberFilter.ALL, MemberFilter.ARCHIVED -> members
-                MemberFilter.ACTIVE -> members.filter { it.status == MembershipStatus.ACTIVE }
-                MemberFilter.EXPIRING_SOON -> members.filter { it.status == MembershipStatus.EXPIRING_SOON }
-                MemberFilter.EXPIRED -> members.filter { it.status == MembershipStatus.EXPIRED }
-                MemberFilter.NO_MEMBERSHIP -> members.filter { it.status == MembershipStatus.NONE }
-                MemberFilter.WITH_DUES -> members.filter { it.amountDue > 0 }
-            }
+            members.filter { it.matches(filter) }
         }
 }
+
+/**
+ * Whether the member is listed under [filter]. Home counts with this too: each Home tile opens
+ * its filter, so the number on the tile must be the length of the list it opens.
+ */
+fun MemberSummary.matches(filter: MemberFilter): Boolean =
+    if (filter == MemberFilter.ARCHIVED) isArchived
+    else !isArchived && when (filter) {
+        MemberFilter.ALL -> true
+        MemberFilter.ACTIVE -> status == MembershipStatus.ACTIVE
+        MemberFilter.EXPIRING_SOON -> status == MembershipStatus.EXPIRING_SOON
+        MemberFilter.EXPIRED -> status == MembershipStatus.EXPIRED
+        MemberFilter.NO_MEMBERSHIP -> status == MembershipStatus.NONE
+        MemberFilter.WITH_DUES -> amountDue > 0
+        MemberFilter.ARCHIVED -> false
+    }
 
 /** Most urgent first: soonest expiry, latest lapse, or largest due; other filters keep their order. */
 fun List<MemberSummary>.mostUrgentFirst(filter: MemberFilter): List<MemberSummary> = when (filter) {

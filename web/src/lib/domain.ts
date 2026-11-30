@@ -149,13 +149,14 @@ export interface Dashboard {
   totalDue: number
 }
 
+/** Each Home tile opens its Members filter, so it counts with [matchesFilter] to match that list. */
 export function dashboard(members: MemberView[]): Dashboard {
-  const live = members.filter((m) => !m.is_archived)
-  const owing = live.filter((m) => m.amount_due > 0)
+  const count = (filter: MemberFilter) => members.filter((m) => matchesFilter(m, filter)).length
+  const owing = members.filter((m) => matchesFilter(m, 'WITH_DUES'))
   return {
-    active: live.filter((m) => m.status === 'ACTIVE' || m.status === 'EXPIRING_SOON').length,
-    expiringSoon: live.filter((m) => m.status === 'EXPIRING_SOON').length,
-    expired: live.filter((m) => m.status === 'EXPIRED').length,
+    active: count('ACTIVE'),
+    expiringSoon: count('EXPIRING_SOON'),
+    expired: count('EXPIRED'),
     withDues: owing.length,
     totalDue: owing.reduce((s, m) => s + m.amount_due, 0),
   }

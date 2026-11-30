@@ -1,6 +1,5 @@
 package com.harsh.gymmanager.domain.usecase
 
-import com.harsh.gymmanager.domain.MembershipStatus
 import com.harsh.gymmanager.domain.model.MemberSummary
 import com.harsh.gymmanager.domain.repository.MemberRepository
 import com.harsh.gymmanager.domain.repository.PaymentRepository
@@ -16,7 +15,7 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 data class Dashboard(
-    /** Members with a running membership, including those expiring soon. */
+    /** Each count is its Members filter's list ([matches]), so expiring-soon members aren't also active. */
     val activeCount: Int,
     /** Soonest expiry first. */
     val expiringSoon: List<MemberSummary>,
@@ -41,20 +40,20 @@ class ObserveDashboardUseCase(
         return combine(
             memberRepository.observeMembers(),
             paymentRepository.observeRevenue(monthStart, monthEnd),
-        ) { members, revenue ->
-            val withDues = members.filter { it.amountDue > 0 }
-            Dashboard(
-                activeCount = members.count {
-                    it.status == MembershipStatus.ACTIVE || it.status == MembershipStatus.EXPIRING_SOON
-                },
-                expiringSoon = members
-                    .filter { it.status == MembershipStatus.EXPIRING_SOON }
-                    .sortedBy { it.latestEndDate },
-                expiredCount = members.count { it.status == MembershipStatus.EXPIRED },
-                membersWithDuesCount = withDues.size,
-                totalDue = withDues.sumOf { it.amountDue },
-                revenueThisMonth = revenue,
-            )
-        }
+        ) { members, revenue -> dashboardOf(members, revenue) }
     }
+}
+
+internal fun dashboardOf(members: List<MemberSummary>, revenueThisMonth: Long): Dashboard {
+    val withDues = members.filter { it.matches(MemberFilter.WITH_DUES) }
+    return Dashboard(
+        activeCount = members.count { it.matches(MemberFilter.ACTIVE) },
+        expiringSoon = members
+            .filter { it.matches(MemberFilter.EXPIRING_SOON) }
+            .sortedBy { it.latestEndDate },
+        expiredCount = members.count { it.matches(MemberFilter.EXPIRED) },
+        membersWithDuesCount = withDues.size,
+        totalDue = withDues.sumOf { it.amountDue },
+        revenueThisMonth = revenueThisMonth,
+    )
 }
