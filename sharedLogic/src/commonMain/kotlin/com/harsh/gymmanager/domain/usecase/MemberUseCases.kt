@@ -1,11 +1,13 @@
 package com.harsh.gymmanager.domain.usecase
 
 import com.harsh.gymmanager.domain.MembershipStatus
+import com.harsh.gymmanager.domain.importing.normalizeIndianPhone
 import com.harsh.gymmanager.domain.model.Gender
 import com.harsh.gymmanager.domain.model.Member
 import com.harsh.gymmanager.domain.model.MemberSummary
 import com.harsh.gymmanager.domain.repository.MemberRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -74,6 +76,22 @@ class UpdateMemberUseCase(private val repository: MemberRepository) {
     suspend operator fun invoke(member: Member): Result<Unit> = resultOf { repository.updateMember(member) }
 }
 
+/**
+ * The other member, archived ones included, who already has [phone]; null if nobody does.
+ * Archived members count because restoring one would otherwise bring back a duplicate.
+ */
+class FindPhoneOwnerUseCase(private val repository: MemberRepository) {
+    suspend operator fun invoke(phone: String, exceptMemberId: String? = null): MemberSummary? {
+        val key = phoneKey(phone) ?: return null
+        val everyone = repository.observeMembers(archived = false).first() + repository.observeMembers(archived = true).first()
+        return everyone.firstOrNull { it.memberId != exceptMemberId && it.phone?.let(::phoneKey) == key }
+    }
+
+    // Same rule as CSV import, so "+91 98765 43210" and "09876543210" match; odd numbers compare by digits.
+    private fun phoneKey(phone: String): String? =
+        normalizeIndianPhone(phone) ?: phone.filter(Char::isDigit).ifEmpty { null }
+}
+
 class ArchiveMemberUseCase(private val repository: MemberRepository) {
     suspend operator fun invoke(id: String): Result<Unit> = resultOf { repository.archiveMember(id) }
 }
@@ -102,6 +120,7 @@ class MemberUseCases(repository: MemberRepository, clock: Clock, timeZone: TimeZ
     val observeMember = ObserveMemberUseCase(repository)
     val addMember = AddMemberUseCase(repository, clock, timeZone)
     val updateMember = UpdateMemberUseCase(repository)
+    val findPhoneOwner = FindPhoneOwnerUseCase(repository)
     val archiveMember = ArchiveMemberUseCase(repository)
     val restoreMember = RestoreMemberUseCase(repository)
     val deleteMemberPermanently = DeleteMemberPermanentlyUseCase(repository)

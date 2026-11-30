@@ -32,6 +32,8 @@ sealed interface UiMessage {
     data object ChoosePlan : UiMessage
     data object ChooseDates : UiMessage
     data class AmountPaidTooHigh(val max: Long) : UiMessage
+    /** Another member, [name], already has this phone number. */
+    data class PhoneTaken(val name: String) : UiMessage
 
     // Confirmations
     data class PaymentRecorded(val amount: Long) : UiMessage

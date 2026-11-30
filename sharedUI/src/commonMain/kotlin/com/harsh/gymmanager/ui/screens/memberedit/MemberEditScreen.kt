@@ -103,6 +103,7 @@ fun MemberEditScreen(memberId: String?, onBack: () -> Unit, onSaved: (String, Bo
                 MyGymTextField(
                     form.phone, vm::onPhoneChange, stringResource(Res.string.phone),
                     optional = true, keyboardType = KeyboardType.Phone, placeholder = stringResource(Res.string.phone_hint),
+                    error = state.phoneError?.asString(),
                     // The next few answers are taps, not typing.
                     imeAction = ImeAction.Done,
                 )

@@ -87,6 +87,18 @@ export function normalizeIndianPhone(raw: string | null | undefined): string | n
   return digits.length === 10 ? digits : null
 }
 
+/**
+ * The other member, archived ones included, who already has [phone]; null if nobody does.
+ * Archived members count because restoring one would otherwise bring back a duplicate.
+ */
+export function phoneOwner<T extends { member_id: string; phone: string | null }>(members: T[], phone: string, exceptId?: string): T | null {
+  // Same rule as CSV import, so "+91 98765 43210" and "09876543210" match; odd numbers compare by digits.
+  const key = (raw: string | null) => normalizeIndianPhone(raw) ?? (raw?.replace(/\D/g, '') || null)
+  const wanted = key(phone)
+  if (!wanted) return null
+  return members.find((m) => m.member_id !== exceptId && key(m.phone) === wanted) ?? null
+}
+
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
 // Members list ------------------------------------------------------------------------------------

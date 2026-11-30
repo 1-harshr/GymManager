@@ -4,11 +4,11 @@ import { Camera, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase, MEMBER_PHOTOS } from '@/lib/supabase'
 import { addDays, addMonths } from '@/lib/dates'
-import { GENDER_LABEL } from '@/lib/domain'
+import { GENDER_LABEL, phoneOwner } from '@/lib/domain'
 import type { Gender, Member } from '@/lib/types'
 import { welcome } from '@/lib/whatsapp'
 import { useGym } from '@/data/session'
-import { useMember, useToday, useWrite } from '@/data/queries'
+import { useMember, useMemberSummaries, useToday, useWrite } from '@/data/queries'
 import { explain } from '@/data/errors'
 import { PageHeader } from '@/components/Layout'
 import { Avatar } from '@/components/Media'
@@ -81,6 +81,7 @@ function MemberForm({ member }: { member: Member | null }) {
   const today = useToday()
   const { membership: gym } = useGym()
   const offer = useOfferWhatsApp()
+  const members = useMemberSummaries()
   const initial: Form = {
     name: member?.name ?? '',
     phone: member?.phone ?? '',
@@ -94,6 +95,7 @@ function MemberForm({ member }: { member: Member | null }) {
   const [preview, setPreview] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [phoneError, setPhoneError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const dirty = photo !== null || JSON.stringify(form) !== JSON.stringify(initial)
   const guard = useDiscardGuard(dirty)
@@ -134,6 +136,9 @@ function MemberForm({ member }: { member: Member | null }) {
   function submit() {
     setTried(true)
     if (!form.name.trim()) return
+    // Two members sharing a number mix up WhatsApp reminders and check-in search.
+    const owner = phoneOwner(members.data ?? [], form.phone, member?.id)
+    if (owner) return setPhoneError(`Already used by ${owner.name}`)
     setError(null)
     save.mutate(undefined, {
       onSuccess: (saved) => {
@@ -198,8 +203,18 @@ function MemberForm({ member }: { member: Member | null }) {
               <TextInput autoFocus={!member} value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Full name" autoCapitalize="words" invalid={tried && !form.name.trim()} />
             </Field>
           </div>
-          <Field label="Phone" hint="Optional">
-            <TextInput value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="10-digit mobile number" inputMode="tel" autoComplete="off" />
+          <Field label="Phone" hint="Optional" error={phoneError}>
+            <TextInput
+              value={form.phone}
+              onChange={(e) => {
+                set('phone', e.target.value)
+                setPhoneError(null)
+              }}
+              placeholder="10-digit mobile number"
+              inputMode="tel"
+              autoComplete="off"
+              invalid={!!phoneError}
+            />
           </Field>
           <Field label="Gender" hint="Optional">
             <SegmentedTrack options={GENDERS} value={form.gender} onChange={(g) => set('gender', g)} clearable />

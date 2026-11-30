@@ -35,6 +35,7 @@ data class MemberEditUiState(
     val isLoading: Boolean = isEditing,
     val form: MemberForm = MemberForm(),
     val nameError: UiMessage? = null,
+    val phoneError: UiMessage? = null,
     val errorMessage: UiMessage? = null,
     val isSaving: Boolean = false,
     /** True once the owner has edited anything, so leaving asks before throwing it away. */
@@ -87,7 +88,7 @@ class MemberEditViewModel(
     }
 
     fun onNameChange(value: String) = updateForm(clearNameError = true) { copy(name = value) }
-    fun onPhoneChange(value: String) = updateForm { copy(phone = value) }
+    fun onPhoneChange(value: String) = updateForm(clearPhoneError = true) { copy(phone = value) }
     fun onGenderChange(value: Gender?) = updateForm { copy(gender = value) }
     fun onDateOfBirthChange(value: LocalDate?) = updateForm { copy(dateOfBirth = value) }
     fun onPhotoChange(path: String?) = updateForm { copy(photoPath = path) }
@@ -105,6 +106,13 @@ class MemberEditViewModel(
         _state.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
             val before = existing
+            // Two members sharing a number mix up WhatsApp reminders and check-in search.
+            val owner = form.phone.takeIf { it.isNotBlank() }
+                ?.let { memberUseCases.findPhoneOwner(it, exceptMemberId = before?.id) }
+            if (owner != null) {
+                _state.update { it.copy(isSaving = false, phoneError = UiMessage.PhoneTaken(owner.name)) }
+                return@launch
+            }
             val result = if (before == null) {
                 memberUseCases.addMember(
                     name = form.name,
@@ -134,11 +142,16 @@ class MemberEditViewModel(
         }
     }
 
-    private fun updateForm(clearNameError: Boolean = false, change: MemberForm.() -> MemberForm) =
+    private fun updateForm(
+        clearNameError: Boolean = false,
+        clearPhoneError: Boolean = false,
+        change: MemberForm.() -> MemberForm,
+    ) =
         _state.update {
             it.copy(
                 form = it.form.change(),
                 nameError = if (clearNameError) null else it.nameError,
+                phoneError = if (clearPhoneError) null else it.phoneError,
                 errorMessage = null,
                 hasChanges = true,
             )
