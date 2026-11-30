@@ -18,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.harsh.gymmanager.domain.insights.CollectionPace
 import com.harsh.gymmanager.domain.insights.GymInsights
@@ -306,7 +308,13 @@ private fun PersonLine(
     amountColor: androidx.compose.ui.graphics.Color = MyGymTheme.colors.ink,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(MyGymRadius.fieldShape).clickable(onClick = onClick).padding(vertical = MyGymSpace.xs),
+        // The pressed highlight bleeds into the card's padding and the content is padded back in, so
+        // the highlight has room around the photo and amount while the text stays in line with the title.
+        Modifier.fillMaxWidth()
+            .bleedHorizontally(MyGymSpace.sm)
+            .clip(MyGymRadius.fieldShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = MyGymSpace.sm, vertical = MyGymSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md),
     ) {
@@ -317,6 +325,14 @@ private fun PersonLine(
         }
         Text(amount, style = MyGymTheme.typography.bodyStrong, color = amountColor)
     }
+}
+
+/** Widens the element by [bleed] on each side, past its parent's padding, without moving its neighbours. */
+private fun Modifier.bleedHorizontally(bleed: Dp): Modifier = layout { measurable, constraints ->
+    val extra = if (constraints.hasBoundedWidth) bleed.roundToPx() else 0
+    val wide = constraints.maxWidth + 2 * extra
+    val placeable = measurable.measure(if (extra == 0) constraints else constraints.copy(minWidth = wide, maxWidth = wide))
+    layout(placeable.width - 2 * extra, placeable.height) { placeable.place(-extra, 0) }
 }
 
 @Composable
