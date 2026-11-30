@@ -387,6 +387,15 @@ private fun AppContent(
                         exitTransition = MyGymMotion.pushExit,
                         popEnterTransition = MyGymMotion.popEnter,
                         popExitTransition = MyGymMotion.popExit,
+                        // A back gesture skips every pop transition, including the member page's own, and
+                        // uses these instead; the library's default shrinks each screen to 70% (#10).
+                        // So reuse our own back motion, with a member's page still closing into the list.
+                        predictivePopEnterTransition = { _ ->
+                            if (initialState.destination.hasRoute<MemberDetailRoute>() && targetState.destination.hasRoute<MainRoute>()) MyGymMotion.closeEnter else MyGymMotion.popEnter(this)
+                        },
+                        predictivePopExitTransition = { _ ->
+                            if (initialState.destination.hasRoute<MemberDetailRoute>() && targetState.destination.hasRoute<MainRoute>()) MyGymMotion.closeExit else MyGymMotion.popExit(this)
+                        },
                     ) {
                         composable<MainRoute>(
                             // Opening a member grows their page out of the list instead of sliding it in.
