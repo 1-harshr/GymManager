@@ -9,6 +9,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material3.Surface
 import gymmanager.sharedui.generated.resources.*
@@ -269,12 +273,39 @@ fun MyGymDatePickerDialog(
  * Values to fill a field with in one tap, most likely first. Callers leave out whatever the field
  * already holds, so every chip changes something. Tinted in the accent so they read as quick
  * fills, not as the filter chips on lists; they wrap rather than scroll, so none hide off-screen.
+ * With [singleRow] they share one row in equal widths instead, shrinking their text to fit.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SuggestionChips(labels: List<String>, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun SuggestionChips(labels: List<String>, onPick: (Int) -> Unit, modifier: Modifier = Modifier, singleRow: Boolean = false) {
     if (labels.isEmpty()) return
     val colors = MyGymTheme.colors
+    if (singleRow) {
+        val base = MyGymTheme.typography.caption.copy(fontWeight = MyGymTheme.typography.bodyStrong.fontWeight)
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            // One size for every chip, set by the widest label, so the row reads evenly.
+            val gap = MyGymSpace.sm
+            val textRoom = with(density) { ((maxWidth - gap * (labels.size - 1)) / labels.size - MyGymSpace.xs * 2).toPx() }
+            val widest = labels.maxOf { measurer.measure(it, base, maxLines = 1).size.width }.toFloat()
+            val scale = if (widest > textRoom) textRoom / widest else 1f
+            val style = base.copy(fontSize = base.fontSize * scale)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                labels.forEachIndexed { index, label ->
+                    Surface(
+                        onClick = { onPick(index) }, modifier = Modifier.weight(1f), shape = MyGymRadius.pillShape,
+                        color = colors.accentSoft, contentColor = colors.onAccentSoft,
+                    ) {
+                        Box(Modifier.heightIn(min = 32.dp).padding(horizontal = MyGymSpace.xs, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                            Text(label, style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     FlowRow(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm),

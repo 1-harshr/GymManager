@@ -83,7 +83,7 @@
     <string name="edit_plan">Edit plan</string>
     <string name="plan_name">Plan name</string>
     <string name="plan_name_hint">e.g. Gym · Monthly</string>
-    <string name="plan_length">Length</string>
+    <string name="plan_length">Duration</string>
     <string name="unit_days">Days</string>
     <string name="unit_months">Months</string>
     <string name="price">Price</string>
@@ -360,7 +360,7 @@
     <string name="err_name_required">Name is required</string>
     <string name="err_plan_name_required">Plan name is required</string>
     <string name="err_gym_name_required">Gym name is required</string>
-    <string name="err_duration_too_short">Length must be at least 1</string>
+    <string name="err_duration_too_short">Duration must be at least 1</string>
     <string name="err_price_negative">Price can’t be negative</string>
     <string name="err_discount_too_large">Discount can’t be more than the price</string>
     <string name="err_end_before_start">End date can’t be before the start date</string>
