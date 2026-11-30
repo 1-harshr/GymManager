@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
+import com.harsh.gymmanager.ui.icons.MyGymIcons
+import androidx.compose.material3.Icon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -92,6 +94,7 @@ import com.harsh.gymmanager.ui.components.MyGymSnackbarHost
 import com.harsh.gymmanager.ui.motion.MyGymMotion
 import com.harsh.gymmanager.ui.motion.Destination
 import com.harsh.gymmanager.ui.motion.LocalSharedTransitionScope
+import com.harsh.gymmanager.ui.platform.rememberIsOnline
 import com.harsh.gymmanager.ui.platform.LocalAppLocale
 import com.harsh.gymmanager.ui.platform.SystemBarsFor
 import com.harsh.gymmanager.ui.platform.rebuildUiOnLanguageChange
@@ -129,6 +132,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import gymmanager.sharedui.generated.resources.unreachable_banner
+import gymmanager.sharedui.generated.resources.offline_banner
 import com.harsh.gymmanager.ui.components.LoadTrouble
 import com.harsh.gymmanager.ui.components.LocalLoadTrouble
 import gymmanager.sharedui.generated.resources.try_again
@@ -234,9 +238,12 @@ fun App(
     val authState = auth?.authState?.collectAsStateWithLifecycle()?.value
     val membership = gyms?.membership?.collectAsStateWithLifecycle()?.value
     val inGym = authState is AuthState.SignedIn && membership is MembershipState.Member
-    // The demo banner and the sign-in hero are clay and the can't-reach banner ink, so the status bar icons go light on them.
-    val darkTop = inDemo || (inGym && unreachable) || authState is AuthState.SignedOut
-    SystemBarsFor(dark || inDemo || (inGym && unreachable), darkStatusBar = dark || darkTop)
+    val online = rememberIsOnline()
+    // The offline and can't-reach banners are ink: dark in the light theme, light in the dark one.
+    val inkTop = !inDemo && (!online || (inGym && unreachable))
+    // The demo banner and the sign-in hero are clay, so the status bar icons go light on them.
+    val darkTop = inDemo || authState is AuthState.SignedOut
+    SystemBarsFor(dark || inDemo || (inGym && unreachable), darkStatusBar = if (inkTop) !dark else dark || darkTop)
     // Hold the launch screen until both the settings and any saved sign-in are read, so neither screen flashes.
     val gymKnown = authState !is AuthState.SignedIn || membership !is MembershipState.Loading
     if (settings != null && authState !is AuthState.Loading && gymKnown) LaunchedEffect(Unit) { onReady() }
@@ -244,6 +251,8 @@ fun App(
     val tag = settings?.language?.tag
     val language = tag ?: Locale.current.language
     val retry: () -> Unit = { scope.launch { onRetry() } }
+    // Back online: load the gym again rather than waiting for a tap on Try again.
+    LaunchedEffect(online) { if (online && inGym && unreachable) onRetry() }
     // Screens still waiting for their records say they can't load rather than waiting forever.
     val trouble = LoadTrouble(inGym && unreachable, retry)
     CompositionLocalProvider(LocalAppLocale provides tag, LocalLanguage provides language, LocalLoadTrouble provides trouble) {
@@ -251,10 +260,14 @@ fun App(
             MyGymTheme(darkTheme = dark) {
                 Column(Modifier.fillMaxSize().background(MyGymTheme.colors.bg)) {
                     if (inDemo) DemoBanner()
+                    // The demo is all on the phone, so being offline doesn't matter there.
+                    val offline = !online && !inDemo
+                    if (offline) OfflineBanner()
                     // Only once someone is in a gym; before that the sign-in screens say what's wrong themselves.
-                    if (inGym && unreachable) UnreachableBanner(onRetry = retry)
+                    // Offline already explains why the gym can't be reached.
+                    else if (inGym && unreachable) UnreachableBanner(onRetry = retry)
                     // Below a banner, screens don't need their own room for the status bar.
-                    val bannerShown = inDemo || (inGym && unreachable)
+                    val bannerShown = inDemo || offline || (inGym && unreachable)
                     Box(Modifier.weight(1f).then(if (bannerShown) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                         // Wait for stored settings so first-run setup never flashes on later launches.
                         if (settings != null) {
@@ -588,6 +601,21 @@ private fun AppContent(
             // Sits above the floating tab bar.
             MyGymSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
         }
+    }
+}
+
+/** While the phone has no internet, on every screen: nothing can be loaded or saved until it's back. */
+@Composable
+private fun OfflineBanner() {
+    val colors = MyGymTheme.colors
+    Row(
+        Modifier.fillMaxWidth().background(colors.ink).statusBarsPadding()
+            .padding(horizontal = MyGymSpace.gutter, vertical = MyGymSpace.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm),
+    ) {
+        Icon(MyGymIcons.WifiOff, contentDescription = null, tint = colors.onInk, modifier = Modifier.size(16.dp))
+        Text(stringResource(Res.string.offline_banner), Modifier.weight(1f), style = MyGymTheme.typography.caption, color = colors.onInk)
     }
 }
 
