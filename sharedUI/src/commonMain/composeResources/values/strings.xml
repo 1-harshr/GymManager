@@ -205,7 +205,6 @@
     <string name="setup_import_body">A CSV from Excel or Google Sheets, with each member’s plan, end date and what they owe.</string>
     <string name="setup_later_title">I’ll add them later</string>
     <string name="setup_later_body">Start with an empty gym and add members as they come in.</string>
-    <string name="section_developer">Developer</string>
     <string name="replay_setup">Replay gym setup</string>
     <string name="replay_setup_body">Walks through a new gym’s setup again. Plans you add there are real, so delete them after.</string>
     <string name="setup_per_month">%1$s a month</string>
@@ -250,15 +249,12 @@
     <string name="theme_system">Phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_hint">“Phone” follows your phone’s display setting.</string>
     <string name="section_language">Language</string>
     <string name="language_system">Phone</string>
     <string name="language_english">English</string>
     <string name="language_hindi">हिन्दी</string>
-    <string name="section_notifications">Notifications</string>
     <string name="morning_update">Morning update</string>
     <string name="morning_update_body">Every morning: whose membership ends today, dues, and this month’s collection.</string>
-    <string name="morning_update_time">Time</string>
     <string name="morning_update_set_time">Set time</string>
     <string name="morning_update_denied">Notifications are off for this app. Turn them on in your phone’s settings.</string>
     <string name="time_am">%1$d:%2$s AM</string>
@@ -332,15 +328,11 @@
     <string name="discounted_to_pay">%1$s to pay</string>
     <string name="demo_banner">Demo mode · sample data</string>
     <string name="demo_exit">Exit demo</string>
-    <string name="section_demo">Demo</string>
-    <string name="demo_title">Demo data</string>
-    <string name="demo_body">Show the app with sample members, plans and payments. They open in a separate demo space; your gym’s records aren’t touched.</string>
     <string name="demo_active_body">You’re looking at sample data. Your gym’s records are safe and come back when you exit.</string>
     <string name="demo_start">Start demo</string>
     <string name="demo_starting">Setting up demo…</string>
     <string name="demo_sheet_body">Sample data opens in its own space. Exit the demo any time to return to your records, unchanged.</string>
     <string name="demo_failed">Couldn’t start the demo. Try again.</string>
-    <string name="section_about">About</string>
     <string name="version">Version %1$s</string>
     <string name="credits">Created by musa_fir ❤️ · No rights reserved</string>
     <string name="setup_title">Set up your gym</string>
@@ -584,7 +576,6 @@
     </plurals>
     <!-- WhatsApp: automatic sending through the gym's own number -->
     <string name="section_whatsapp">WhatsApp</string>
-    <string name="wa_settings_title">Automatic messages</string>
     <string name="wa_settings_off">Not connected. Messages open WhatsApp for you to send.</string>
     <string name="wa_screen_subtitle">Receipts, welcomes and reminders, sent on their own</string>
     <string name="wa_unavailable_title">Not available right now</string>
@@ -689,7 +680,6 @@
     <string name="signin_apple">Continue with Apple</string>
     <string name="signin_or_phone">or use your mobile number</string>
     <string name="err_no_connection">No internet connection. Check it and try again.</string>
-    <string name="section_account">Account</string>
     <string name="account_signed_in_as">Signed in as %1$s</string>
     <string name="sign_out">Sign out</string>
     <string name="signing_out">Signing out…</string>
@@ -857,6 +847,16 @@
     <string name="web_app_also">Also on the web:</string>
     <string name="web_app_title">My Gym on the web</string>
     <string name="web_app_body">The same gym in a browser, for a laptop or the front-desk computer. Sign in with the same account.</string>
-    <string name="open_web_app">Open on the web</string>
     <string name="privacy_policy">Privacy policy and terms</string>
+    <string name="signed_in_as">Signed in as</string>
+    <string name="section_messages_alerts">Messages &amp; alerts</string>
+    <string name="section_app">App</string>
+    <string name="section_more">More</string>
+    <string name="morning_update_daily_at">Every day at %1$s</string>
+    <string name="demo_try">Try the demo</string>
+    <string name="demo_try_body">Sample data, in its own space</string>
+    <plurals name="home_cards_shown">
+        <item quantity="one">%1$d of %2$d card shown</item>
+        <item quantity="other">%1$d of %2$d cards shown</item>
+    </plurals>
 </resources>
