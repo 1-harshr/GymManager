@@ -1,5 +1,6 @@
 package com.harsh.gymmanager
 
+import com.harsh.gymmanager.domain.demo.DemoSettingsRepository
 import android.app.Application
 import java.io.File
 import kotlinx.coroutines.MainScope
@@ -44,6 +45,8 @@ class GymManagerApplication : Application() {
                     onDeviceModel = model,
                     // Sample data must never message real people.
                     sendsWhatsApp = false,
+                    // Its own sample gym, so it never asks for one or leaves one behind.
+                    wrapSettings = ::DemoSettingsRepository,
                 )
             },
             deleteDemoFile = {
