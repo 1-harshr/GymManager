@@ -194,7 +194,6 @@
     <string name="issue_end_before_start">%1$s: the plan ends before it starts, so they were added without one</string>
     <string name="setup_step">Step %1$d of %2$d</string>
     <string name="setup_plans_title">What do you sell?</string>
-    <string name="setup_plans_subtitle">Tick the plans your gym offers and enter what you charge for each.</string>
     <string name="setup_plans_note">You can rename these, change prices or add more later in Plans.</string>
     <string name="preset_monthly">Monthly</string>
     <string name="preset_three_months">3 months</string>

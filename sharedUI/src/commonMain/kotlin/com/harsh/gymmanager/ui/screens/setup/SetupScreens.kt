@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -119,14 +118,11 @@ fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false, onBack: (() ->
             Modifier.weight(1f).verticalScroll(rememberScrollState()).screenGutter().padding(top = MyGymSpace.lg, bottom = MyGymSpace.lg),
             verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
-                Text(stringResource(Res.string.setup_plans_title), style = typography.headline)
-                Text(stringResource(Res.string.setup_plans_subtitle), style = typography.body, color = colors.inkMuted)
-            }
+            // Kettu below says what to do, so the title stands alone.
+            Text(stringResource(Res.string.setup_plans_title), style = typography.headline)
             Surface(Modifier.fillMaxWidth(), shape = MyGymRadius.cardShape, color = colors.surface) {
-                Column(Modifier.padding(horizontal = MyGymSpace.lg)) {
+                Column(Modifier.padding(horizontal = MyGymSpace.lg, vertical = MyGymSpace.xs)) {
                     state.rows.forEachIndexed { index, row ->
-                        if (index > 0) HorizontalDivider(color = colors.line)
                         PresetRowItem(
                             row,
                             names.getValue(row.preset),
@@ -184,9 +180,9 @@ private fun PresetRowItem(
     val months = row.preset.durationValue.takeIf { row.preset.durationUnit == DurationUnit.MONTHS && it > 1 }
     val perMonth = parseRupees(row.priceText)?.takeIf { it > 0 && months != null }?.let { (it + months!! / 2) / months }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .toggleable(row.picked, enabled = !row.saved, role = Role.Checkbox, onValueChange = onPickedChange)
-            .padding(vertical = MyGymSpace.sm),
+            .padding(vertical = MyGymSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md),
     ) {
@@ -202,7 +198,7 @@ private fun PresetRowItem(
             Text(
                 name,
                 style = if (row.picked) MyGymTheme.typography.bodyStrong else MyGymTheme.typography.body,
-                color = if (row.picked) colors.ink else colors.inkMuted,
+                color = colors.ink,
             )
             AnimatedVisibility(row.picked && perMonth != null, enter = fadeIn(), exit = fadeOut()) {
                 Text(
