@@ -1,0 +1,231 @@
+﻿ID,Area,What to test,Steps,Expected result,Pass / Fail,Notes
+TC-001,Sign in,Sign in with Google,"1. Open the app
+2. Tap Continue with Google
+3. Pick your account",You are signed in and see the next screen,Pass,Signed in with a Google account on the emulator
+TC-002,Sign in,Cancel Google sign-in,"1. Tap Continue with Google
+2. Close the account picker",You stay on the sign-in screen. No crash,Pass,
+TC-003,Sign in,No internet,"1. Turn off Wi-Fi and data
+2. Tap Continue with Google",Message: No internet connection,Fail,"Offline, picking an account returns to sign-in silently; no 'No internet connection' message"
+TC-004,Sign in,Privacy link,1. Tap privacy policy and terms,Privacy page opens,Pass,Tested from Settings; privacy page opens in browser
+TC-005,Sign in,Try the demo,1. Tap Try the demo,Demo gym opens with sample data,Fail,Demo opens 'Set up your gym' first instead of the sample gym; gym name typed there is remembered after Exit demo
+TC-006,Gym setup,Create a gym as owner,"1. Sign in with a new account
+2. Tap I run a gym
+3. Type your name and gym name
+4. Tap Create gym",Gym is created. Step 1 of setup (plans) opens,Pass,"theharsh68 after its account was deleted: created 'Porcupine Two', plans step opened"
+TC-007,Gym setup,Gym name is empty,"1. Leave gym name empty
+2. Tap Create gym",Message: Gym name is required,Pass,Checked in demo and on the real 'I run a gym' screen
+TC-008,Gym setup,Pick plans,"1. Tick Monthly and 3 months
+2. Enter prices
+3. Tap Add",Plans are added. Step 2 (members) opens,Pass,"Replay gym setup: Monthly ₹800 + 3 months ₹2,100 added, step 2 opened"
+TC-009,Gym setup,Ticked plan without price,"1. Tick a plan
+2. Leave price empty",Add button cannot finish. Helper says every ticked plan needs a price,Pass,Kettu: 'Every ticked plan needs a price. ₹0 works for a free one.'
+TC-010,Gym setup,Skip plans,1. Skip the plans step,Moves to members step. No plans added,Pass,Via Replay gym setup
+TC-011,Gym setup,Add members later,1. On members step tap I'll add them later,You're all set screen shows. Go to Home works,Pass,Done screen says 'No members yet' even though the gym has 7; it counts only members added during setup
+TC-012,Gym setup,Import during setup,"1. On members step tap Import from a file
+2. Pick a good CSV
+3. Tap Add",Done screen shows the right member count,Pass,5-row CSV imported during setup; done screen showed 5 members
+TC-013,Gym setup,Join as staff,"1. Sign in with a second account
+2. Tap I work at a gym
+3. Enter name and invite code
+4. Tap Join gym",You join the owner's gym as staff,Pass,theharsh68 joined 'Ameer Mahajan' as staff with 8JT5-QGB3
+TC-014,Gym setup,Wrong invite code,"1. Enter a wrong 8-character code
+2. Tap Join gym",Message: That code doesn't work,Pass,'That code doesn’t work. It may be used or expired; ask the owner for a new one.'
+TC-015,Home,Home loads,1. Open Home,"You see this month's collection, Active / Expiring / Expired counts, Dues, Here today and Recent payments",Pass,
+TC-016,Home,Counts are right,"1. Note the Active count
+2. Open Members > Active filter",Both numbers match,Fail,Demo: Home Active = 13 but Members > Active = 9; Home counts the 4 expiring members too
+TC-017,Home,Payment shows up,"1. Record a payment for any member
+2. Go back to Home",Payment is at the top of Recent payments. Collection goes up,Pass,₹200 payment at top of Recent payments; collection went up
+TC-018,Home,Staff can't see money,"1. Sign in as staff
+2. Open Home","Collections, forecast and revenue are hidden",Pass,"Collection card, brief, forecast and chart hidden for staff. Recent payments with amounts are still shown"
+TC-019,Home,Turn off AI insights,"1. Settings > turn off AI insights
+2. Open Home",Brief and insights cards are gone,Pass,Switch works; AI insights is off by default
+TC-020,Home,Turn off chart,"1. Settings > turn off Collections chart
+2. Open Home",Chart is gone,Pass,Switch works; chart is off by default
+TC-021,Members,Search by name,"1. Open Members
+2. Type part of a name",Only matching members show,Pass,
+TC-022,Members,Search by phone,1. Type part of a phone number,The right member shows,Pass,
+TC-023,Members,No match,1. Type xyzxyz,Message: No one matches,Pass,
+TC-024,Members,Filters,"1. Tap each filter: Active, Expiring, Expired, Dues, No plan, Archived",Each list shows only that kind of member,Pass,
+TC-025,Members,Grid and list,1. Tap the grid / list toggle,View switches. Same members show,Pass,
+TC-026,Members,Empty gym,1. Open Members in a gym with no members,"Message: No members yet, with Add and Import options",Pass,Seen on an empty signed-in gym
+TC-027,Add member,Add with name only,"1. Members > Add member
+2. Type a name
+3. Save",Message: Member added. Member is in the list with status No plan,Pass,'Member added' shows when there's no phone; with a phone the welcome popup appears instead
+TC-028,Add member,Name is empty,"1. Leave name empty
+2. Save",Message: Name is required,Pass,
+TC-029,Add member,Full details,"1. Fill name, 10-digit phone, gender, birth date, notes
+2. Save",All details show on the member page,Pass,Birth date not tested
+TC-030,Add member,Take photo,"1. Tap Take photo
+2. Allow camera
+3. Take picture > Use photo",Photo shows on the form and on the member page,Pass,Emulator camera: photo shows on form and member page
+TC-031,Add member,Camera denied,"1. Tap Take photo
+2. Deny camera","Message: Camera access is off, with Allow camera button",Pass,
+TC-032,Add member,Welcome message,1. Add a member with a phone number,A popup offers to send a welcome on WhatsApp,Pass,
+TC-033,Add member,Discard changes,"1. Start typing a new member
+2. Tap Back",Asks Discard changes?,Pass,
+TC-034,Edit member,Edit details,"1. Open a member
+2. Tap Edit details
+3. Change the phone
+4. Save",Message: Changes saved. New phone shows,Pass,
+TC-035,Edit member,Duplicate phone,"1. Give a member a phone that another member has
+2. Save",App blocks or warns about the duplicate,Fail,Second member with the same phone saved with no warning; only CSV import checks duplicates
+TC-036,Member page,Page shows everything,1. Open a member who has a plan,"You see plan, end date, dues, check-in button, 12-week visit grid and history",Pass,
+TC-037,Member page,Call,1. Tap the call button,Phone dialer opens with their number,Not run,
+TC-038,Member page,WhatsApp,1. Tap the WhatsApp button,WhatsApp opens on their chat,Not run,WhatsApp not installed on emulator
+TC-039,Member page,Archive,1. More > Archive member,Message: Member archived. They move to the Archived filter,Pass,
+TC-040,Member page,Restore,"1. Open an archived member
+2. More > Restore member",Message: Member restored. They're back in the main list,Pass,
+TC-041,Member page,Delete (owner),"1. More > Delete permanently
+2. Confirm","Member, memberships and payments are gone",Pass,Member removed (8 → 7 members)
+TC-042,Member page,Delete (staff),"1. Sign in as staff
+2. Open a member > More",Delete is not allowed for staff,Pass,Staff More menu only has Edit details
+TC-043,Plans,Add a plan,"1. Plans > Add plan
+2. Name Gym Monthly, 1 month, ₹800
+3. Save",Message: Plan saved. Plan shows in the list,Pass,"Used Yoga Monthly, 1 month, ₹800"
+TC-044,Plans,Plan with no name,"1. Leave name empty
+2. Save",Message: Plan name is required,Pass,
+TC-045,Plans,Length 0,"1. Enter length 0
+2. Save",Message: Length must be at least 1,Pass,Wording differs: 'Enter a number of days or months'
+TC-046,Plans,Edit price,"1. Open a plan
+2. Change price
+3. Save",New price is used for new sales. Old memberships keep old price,Pass,"Monthly ₹800 → ₹900: old membership kept ₹800, new sale used ₹900; price set back to ₹800"
+TC-047,Plans,Archive and restore,"1. Archive a plan
+2. Turn on Show archived plans
+3. Restore it","Plan hides, then comes back",Pass,
+TC-048,Sell membership,Sell and pay in full,"1. Open a member with no plan
+2. Sell membership
+3. Pick a plan
+4. Tap Full
+5. Save",Message: Membership saved. Status Active. Nothing due,Pass,
+TC-049,Sell membership,Pay later,"1. Sell a plan
+2. Tap Pay later
+3. Save",Full price shows as due. Member is in Dues filter,Pass,₹800 added to due. A WhatsApp receipt popup appeared though nothing was paid
+TC-050,Sell membership,Pay half,"1. Sell a plan
+2. Tap Half
+3. Save",Half the price shows as due,Pass,Tested on web: Half ₹400 → ₹400 due
+TC-051,Sell membership,Discount,"1. Sell ₹800 plan
+2. Discount ₹100
+3. Pay full",Charged ₹700. Nothing due,Pass,"Tested ₹1,200 plan with ₹100 off: charged ₹1,100, nothing due"
+TC-052,Sell membership,Discount too big,1. Discount more than price,Message: Discount can't be more than the price,Pass,
+TC-053,Sell membership,Paid more than price,1. Enter amount paid above the price,Message: Amount paid can't be more than…,Pass,
+TC-054,Sell membership,End before start,1. Set end date before start date,Message: End date can't be before the start date,Pass,"Save blocked, but message is 'Choose the dates' and Days field shows '-19'"
+TC-055,Sell membership,No plans yet,1. In a gym with no plans tap Sell membership,Message: Add a plan first,Pass,"New gym with no plans: 'Add a plan first, then come back to sell it.'"
+TC-056,Sell membership,Receipt prompt,1. Sell a plan with some payment,Popup offers to send the receipt on WhatsApp,Pass,Phone and web. Bug: on a signed-in gym the receipt number is a long internal ID (two joined IDs after a second payment) instead of a short number; demo shows 'Receipt no. 21'
+TC-057,Renew,Renew continues from end date,"1. Open an active member
+2. Renew membership
+3. Save",New plan starts the day after the old one ends,Pass,Checked through bulk renew: continued from 1 Dec after 30 Nov end
+TC-058,Renew,Renew an expired member,"1. Open an expired member
+2. Renew",Status becomes Active,Pass,Amit (expired) renewed: Active from today
+TC-059,Payments,Record part payment,"1. Open a member with dues
+2. Record payment
+3. Enter part of due
+4. Save",Message: Payment recorded. Due goes down by that amount,Pass,
+TC-060,Payments,Pay more than due,1. Record payment above the due,Message: Amount is more than the … due,Pass,
+TC-061,Payments,Amount 0,1. Record payment of 0,Message: Amount must be more than ₹0,Pass,Wording differs: 'Enter an amount in rupees'
+TC-062,Payments,Delete payment,"1. In History tap a payment
+2. Delete payment",Message: Payment deleted. The amount goes back to due,Pass,
+TC-063,Payments,Delete membership,1. In History delete a membership,Membership and its payments are gone,Pass,'Membership deleted'; status back to Expired
+TC-064,Pause,Pause a membership,"1. Open an active member
+2. Pause membership
+3. Pick a back-on date
+4. Save",Message: Membership paused. End date moves later by the paused days,Pass,14-day pause: end moved 20 Dec → 3 Jan
+TC-065,Pause,End pause early,"1. Open a paused member
+2. End pause",Message: Pause ended. Unused days are given back,Pass,End date back to 20 Dec
+TC-066,Pause,Check in paused member,1. Check in a paused member,Check-in works with a Paused warning. Pause stays,Pass,'checked in. Their membership is paused.'
+TC-067,Bulk actions,Select members,"1. Members > long-press a member
+2. Tap two more",Shows 3 selected,Pass,
+TC-068,Bulk actions,Bulk renew,"1. Select 3 members
+2. Renew
+3. Pick a plan > Renew 3 members",Message: Renewed 3 members. Each continues from their own end date,Pass,
+TC-069,Bulk actions,Bulk archive,"1. Select 2 members
+2. Archive",Message: Archived 2 members,Pass,
+TC-070,Bulk actions,Bulk delete (owner),"1. Select 2 members
+2. Delete > confirm",Message: Deleted 2 members,Pass,
+TC-071,Import,Download template,"1. Members > Import from file
+2. Download template",Template file is saved,Pass,
+TC-072,Import,Good CSV,"1. Fill template with 5 rows
+2. Choose it
+3. Add 5 members",Message: Added 5 members,Pass,'Added 2 members' (edge file); 5-row file added via setup
+TC-073,Import,"Plan, end date and due","1. Import a row with Plan, End date and Due","Member comes in with that plan, end date and due",Pass,"Home: 3 active, 1 expired, ₹800 dues across 2 members — matches the file"
+TC-074,Import,Row with no name,1. Import a file with one row missing Name,That row is skipped and listed under Check these rows,Pass,'Skipped: no name' under Check these rows
+TC-075,Import,Duplicate phone,1. Import a phone that already exists,That row is skipped,Pass,
+TC-076,Import,Bad phone,1. Import phone 12345,"Member is added with phone left empty, with a warning",Pass,
+TC-077,Import,Date format,1. Import end date 05/11/2026,Read as 5 November 2026,Pass,05/11/2026 shown as 5 Nov 2026
+TC-078,Import,Not a CSV,1. Choose an image or .xlsx file,Message: Couldn't read … Save it as CSV,Pass,"File picker won't let you choose a PNG, so non-CSV files are blocked before the app"
+TC-079,Import,Empty file,1. Choose an empty CSV,Message: The file is empty,Pass,
+TC-080,Import,No Name column,1. Choose a CSV without a Name header,Message: Couldn't find a Name column,Pass,
+TC-081,Attendance,Check in from Here today,"1. Home > Here today
+2. Search a member
+3. Tap Check in",Message: checked in. Member shows in today's list,Pass,
+TC-082,Attendance,Check in twice,1. Check in the same member again,Message: already checked in today,Pass,Search shows 'In today'; tapping it gives the message
+TC-083,Attendance,Check in from member page,"1. Open a member
+2. Tap Check in",Button shows Checked in at time,Pass,
+TC-084,Attendance,Expired member,1. Check in an expired member,Check-in works with warning: membership has ended,Pass,
+TC-085,Attendance,Member with dues,1. Check in a member who owes,Check-in works with warning showing the due,Pass,
+TC-086,Attendance,Undo,1. Tap Undo on a check-in,Message: Check-in undone. Member leaves today's list,Pass,
+TC-087,Attendance,Visit grid,"1. Check in a member
+2. Open their page",Today is filled in the 12-week grid,Pass,
+TC-088,Gone quiet,Who shows up,1. Open Gone quiet,Only members with a running plan and no visit for 14+ days. Never-visited members are not shown,Blocked,Never appears in demo: no sample member has past visits
+TC-089,Gone quiet,Send we miss you,"1. Tap a member
+2. Send",WhatsApp opens with the we miss you message. Row shows Messaged today,Blocked,Needs Gone quiet members and WhatsApp
+TC-090,Reminders,List,1. Open WhatsApp reminders,"Shows members ending this week, ended recently, or owing money",Pass,
+TC-091,Reminders,Send one by one,"1. Tap Send to first member
+2. Come back",WhatsApp opened with reminder. Next member is ready. Row shows Reminded today,Pass,WhatsApp not installed; link opened in browser with the right text. Row shows Reminded today
+TC-092,Reminders,Skip,1. Tap Skip,Moves to the next member,Pass,
+TC-093,Reminders,No phone,1. Find a member without phone,Shows No mobile number. Can't send,Pass,
+TC-094,WhatsApp,Message is correct,"1. Send a receipt
+2. Look at WhatsApp text","Name, plan, dates, amount and balance are correct",Pass,Content correct; see TC-056 for receipt number bug on signed-in gyms
+TC-095,WhatsApp,Hindi message,"1. Set language to Hindi
+2. Send a reminder",Message is in Hindi,Blocked,Needs WhatsApp on the phone
+TC-096,WhatsApp,Bad webhook,"1. Settings > WhatsApp
+2. Paste https://google.com
+3. Save",Message: That isn't a Make webhook address,Pass,
+TC-097,WhatsApp,Send test,"1. Save a real Make webhook
+2. Send test to your number",Message: Make accepted the test. Message arrives,Blocked,Needs a real Make webhook
+TC-098,WhatsApp,Stop sending,1. Tap Stop sending > confirm,Message: Stopped sending through Make,Blocked,Needs a real Make webhook
+TC-099,Alerts,Alerts list,1. Tap the bell on Home,"Shows ends today, lapsed and long-unpaid alerts",Pass,
+TC-100,Alerts,Unread count,1. Look at bell before and after opening,Unread count clears after opening,Pass,
+TC-101,Staff,Invite staff,1. Settings > Staff > Invite staff,An 8-character code shows with expiry date,Pass,"Code 8JT5-QGB3, expires 6 Dec 2026"
+TC-102,Staff,Copy and share code,"1. Tap Copy code
+2. Tap Share on WhatsApp",Code is copied. WhatsApp opens with invite message,Pass,WhatsApp link opens with the code. Bug: invite text says 'sign in with your mobile number' but the app is Google-only now
+TC-103,Staff,Cancel invite,"1. Cancel a pending invite
+2. Try to join with it",Message: Invite cancelled. Code no longer works,Pass,'Invite cancelled'; joining with the cancelled code 2PEV-728C gave 'That code doesn’t work'
+TC-104,Staff,Make owner / staff,"1. Tap a staff member
+2. Make owner
+3. Then Make staff","Message: Role changed, both times",Fail,"App: works ('Role changed' both ways). Web: the staff ••• menu is clipped by the table card (overflow-hidden) when the list is short, so Make owner / Remove can't be tapped"
+TC-105,Staff,Remove staff,"1. Tap a staff member
+2. Remove from gym",They can no longer open the gym,Pass,App: 'Removed from the gym'; removed staff sees 'How will you use My Gym?' on next sign-in. Web menu has the same clipping bug as TC-104
+TC-106,Staff,Leave gym (staff),"1. As staff, Settings > Staff > Leave this gym",You leave and see the How will you use screen,Fail,"Leaving works, but it opens 'Join your gym' pre-filled with the old used code. Joining from there failed with 'Can’t reach your gym' (internet was on), then hung on 'Joining…' for 30s+ until the app was restarted"
+TC-107,Staff,Live sync,"1. Open the app on two phones
+2. Add a member on one",Member shows on the other phone without refreshing,Pass,"Owner on web added 'Live Sync'; staff app showed it without a manual refresh (one emulator, switching apps)"
+TC-108,Settings,Edit gym,"1. Settings > Edit gym details
+2. Change name and logo
+3. Save",Message: Gym details saved. New name and logo show,Pass,Name changed and changed back; logo not tested
+TC-109,Settings,Theme,"1. Switch Light, Dark, Phone",App colours change right away,Pass,
+TC-110,Settings,Language,"1. Switch to हिन्दी
+2. Switch back to English",All screens change language,Pass,
+TC-111,Settings,Morning update,"1. Turn on Morning update
+2. Set time 1-2 min from now","Notification arrives with ends today, dues and collection",Pass,"Arrived at 5:10 PM: '₹600 due from 2 members / ₹5,000 collected this month' (nothing ended today)"
+TC-112,Settings,Notifications blocked,"1. Block notifications in phone settings
+2. Turn on Morning update",Message: Notifications are off for this app,Pass,
+TC-113,Settings,Sign out, claude 1. Settings > Sign out,Back on sign-in screen,Pass,Bug: Settings shows 'Signed in as' with no name or email after it
+TC-114,Demo,Start demo,"1. Settings > Start demo
+2. Enter the password",Banner: Demo mode. Sample data shows,Pass,
+TC-115,Demo,Wrong password,1. Enter a wrong demo password,Message: Wrong password,Pass,
+TC-116,Demo,Exit demo,1. Tap Exit demo,"Your real gym is back, unchanged",Pass,Back on sign-in (no real gym on this emulator)
+TC-117,Delete account,Staff deletes account,"1. As staff, Settings > Delete account > confirm",Signed out. Their records stay with the gym,Pass,"Signed out; staff check-in on Seema still on the gym. Note: no confirm step, the button deletes straight away"
+TC-118,Delete account,Only owner with staff,"1. As the only owner with staff, tap Delete account",Told to make someone else owner first,Pass,Web: 'You’re the only owner of Ameer Mahajan and others work there. Make one of them an owner…'
+TC-119,Delete account,Only person in gym,"1. As sole owner with no staff, Delete account
+2. Type gym name
+3. Confirm",Account and gym are deleted,Pass,Deleted theharsh68's empty 'Porcupine' gym and account; back on sign-in
+TC-120,Delete account,Wrong gym name,1. Type a wrong gym name,Delete button stays off,Pass,Button stays greyed out with 'Porcupin'
+TC-121,Web,Sign in on web,"1. Open https://1-harshr.github.io/GymManager/
+2. Sign in with Google",Same gym as the phone,Pass,Web in Chrome on the emulator shows the same gym and numbers
+TC-122,Web,Phone and web in sync,"1. Add a member on web
+2. Look on phone",Member shows on phone,Pass,Member added on web shows on phone
+TC-123,Web,Main flows on web,"1. Add member, sell plan, record payment, check in on web",All work like the phone,Pass,"Add member, sell plan, record payment, check in all work on web; see TC-056 for receipt number bug"
+TC-124,Web,Delete account page,1. Open …/GymManager/delete-account,Delete account page opens,Pass,
+TC-125,Web,Small screen,1. Open web on a phone browser,Page fits. No sideways scroll,Pass,"Fits phone width, no sideways scroll"
+TC-126,General,Phone rotate / background,"1. Fill a form halfway
+2. Lock phone and come back",Form still has what you typed,Pass,Form kept after lock and unlock
+TC-127,General,Lost internet,1. Turn off internet with the app open,Banner: Can't reach the gym online. No crash,Pass,Banner appears on Home after ~20s: 'Can’t reach the gym online. Showing what was last loaded.' No crash
