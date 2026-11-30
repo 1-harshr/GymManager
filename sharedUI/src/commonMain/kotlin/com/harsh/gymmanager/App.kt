@@ -45,6 +45,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph
 import androidx.navigation.toRoute
 import com.harsh.gymmanager.domain.model.AppSettings
 import com.harsh.gymmanager.domain.repository.AuthRepository
@@ -455,8 +456,9 @@ private fun AppContent(
                                 SetupPlansScreen(
                                     replay = entry.toRoute<SetupPlansRoute>().replay,
                                     onDone = { nav.navigate(SetupMembersRoute) { popUpTo<SetupPlansRoute> { inclusive = true } } },
-                                    // Only with a screen behind it, as when replaying from Settings; a new gym's setup starts here.
-                                    onBack = nav.previousBackStackEntry?.let { { nav.popBackStack() } },
+                                    // Only with a screen behind it, as when replaying from Settings. A new gym's setup starts
+                                    // here, with just the graph's own entry behind, which isn't somewhere to go back to.
+                                    onBack = nav.previousBackStackEntry?.takeIf { it.destination !is NavGraph }?.let { { nav.popBackStack() } },
                                 )
                             }
                         }
