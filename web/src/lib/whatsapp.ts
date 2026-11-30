@@ -46,6 +46,14 @@ export function welcome(member: Who, gymName: string): Message | null {
   }
 }
 
+/**
+ * The receipt number for a record id, the same rule as the phone app. Local ids are small numbers
+ * and stay as they are; UUIDs are cut to their first 8 hex digits (5b279e90-… becomes 5B279E90).
+ */
+export function receiptNumber(id: string): string {
+  return /^\d+$/.test(id) ? id : id.replace(/[^0-9a-z]/gi, '').slice(0, 8).toUpperCase()
+}
+
 /** For a sale, or for one later [payment] on it. Paid and due are as of that payment. */
 export function receipt(member: Who, gymName: string, membership: MembershipRecord, payment?: Payment): Message | null {
   const number = whatsAppNumber(member.phone)
@@ -64,7 +72,8 @@ export function receipt(member: Who, gymName: string, membership: MembershipReco
       : [`Paid: ${formatRupees(paidSoFar)}`]),
     balance > 0 ? `Balance due: ${formatRupees(balance)}` : 'Fully paid ✅',
   ]
-  const number_ = payment ? `${membership.id}-${payment.id}` : membership.id
+  // A payment's receipt is numbered by that payment alone; the sale's by its membership.
+  const number_ = receiptNumber(payment ? payment.id : membership.id)
   return {
     kind: 'RECEIPT',
     memberId: member.id,
