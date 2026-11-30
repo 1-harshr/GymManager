@@ -1,5 +1,6 @@
 package com.harsh.gymmanager
 
+import com.harsh.gymmanager.domain.demo.DemoSettingsRepository
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
 import com.harsh.gymmanager.ui.notifications.NoMorningUpdates
@@ -58,6 +59,8 @@ private val demoMode by lazy {
                 onDeviceModel = InstalledOnDeviceModel,
                 // Sample data must never message real people.
                 sendsWhatsApp = false,
+                // Its own sample gym, so it never asks for one or leaves one behind.
+                wrapSettings = ::DemoSettingsRepository,
             )
         },
         deleteDemoFile = {
