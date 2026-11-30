@@ -335,7 +335,7 @@ private fun PhoneEntry(state: SignInUiState, vm: SignInViewModel) {
     )
 }
 
-/** One button per provider, then a line that says what's happening or what went wrong. */
+/** One button per provider, then a line that says what went wrong, if anything. */
 @Composable
 private fun IdentityButtons(identity: IdentitySignIn, state: SignInUiState, vm: SignInViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
@@ -346,14 +346,15 @@ private fun IdentityButtons(identity: IdentitySignIn, state: SignInUiState, vm: 
                 IdentityProvider.GOOGLE -> GoogleButton(onClick = ask, enabled = !state.isBusy)
             }
         }
+        // No "signing in" line while busy: the disabled button already shows that, and
+        // the extra text was noise. Only errors get a line.
         val error = state.identityError?.asString()
-        val status = error ?: if (state.signingInWith != null) stringResource(Res.string.signin_signing_in) else null
-        if (status != null) {
+        if (error != null) {
             Text(
-                status,
+                error,
                 modifier = Modifier.fillMaxWidth(),
                 style = MyGymTheme.typography.caption,
-                color = if (error != null) MyGymTheme.colors.statusDue else MyGymTheme.colors.inkMuted,
+                color = MyGymTheme.colors.statusDue,
                 textAlign = TextAlign.Center,
             )
         }
