@@ -50,10 +50,10 @@ import com.harsh.gymmanager.ui.theme.MyGymTheme
  * A design mock for #13, rethinking Settings' order and hierarchy. Static: nothing here is wired
  * to real settings; it's only to judge the layout in Android Studio's Design view.
  *
- * Order: who's signed in (with Sign out) first, then the gym, messages and alerts, the app's look,
+ * Order: who's signed in first, then the gym, messages and alerts, the app's look,
  * and the rest. Each group is one card of compact rows (icon, title, value, ›) rather than a card
- * and a button per setting. Sign out is a button in the account card; Delete account is a danger
- * button alone at the very bottom, away from Sign out.
+ * and a button per setting. Who's signed in shows at the top; Sign out and Delete account are
+ * buttons together at the very bottom.
  */
 
 @Composable
@@ -86,7 +86,6 @@ private fun SettingsRedesign() {
                             Text("galleryharsh1@gmail.com", style = MyGymTheme.typography.bodyStrong, maxLines = 1)
                         }
                     }
-                    MyGymButton("Sign out", {}, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
                 }
             }
 
@@ -152,6 +151,8 @@ private fun SettingsRedesign() {
 
             Spacer(Modifier.height(MyGymSpace.md))
             // Far from Sign out on purpose: deleting can't be undone.
+            // Leaving the account, together at the end: signing out first, deleting below it.
+            MyGymButton("Sign out", {}, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             MyGymButton("Delete account", {}, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)
             Text(
                 "Version 0.1.0",
