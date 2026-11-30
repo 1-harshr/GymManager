@@ -60,7 +60,8 @@ export function SignIn() {
     })
     if (error) {
       setBusy(false)
-      setError('Couldn’t sign in with that account. Try again, or use your mobile number.')
+      // Points to the mobile number only where this page offers it.
+      setError(`Couldn’t sign in with that account. Try again, or ${phoneSignInEnabled ? 'use your mobile number' : 'pick another one'}.`)
     }
   }
 

@@ -1,5 +1,6 @@
 package com.harsh.gymmanager.ui.screens.staff
 
+import com.harsh.gymmanager.data.remote.SignInConfig
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -227,7 +228,12 @@ private fun InviteSheet(invite: StaffInvite, gymName: String, onDismiss: () -> U
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val copied = stringResource(Res.string.invite_copied)
-    val message = stringResource(Res.string.invite_message, gymName, invite.code.grouped())
+    // Tells staff to sign in the way the sign-in screen offers: by mobile number only in builds with phone sign-in.
+    val message = stringResource(
+        if (SignInConfig.PHONE) Res.string.invite_message else Res.string.invite_message_google,
+        gymName,
+        invite.code.grouped(),
+    )
 
     MyGymBottomSheet(onDismiss) {
         Text(stringResource(Res.string.invite_title), style = MyGymTheme.typography.title)
