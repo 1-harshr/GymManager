@@ -161,7 +161,7 @@ class ViewModelTest {
         vm.onPaymentModeChange(PaymentMode.UPI)
         assertEquals(300, vm.state.value.amountDueAfterPayment)
         vm.save()
-        assertIs<SellMembershipEvent.Sold>(vm.events.first())
+        assertTrue(assertIs<SellMembershipEvent.Sold>(vm.events.first()).paidNow)
 
         val membership = memberships.observeMemberships(memberId).first().single()
         assertEquals(1300, membership.amountCharged)
@@ -238,6 +238,37 @@ class ViewModelTest {
         vm.onDiscountChange("300")
         assertEquals("", vm.state.value.firstPaymentText, "paying later stays paying later")
         assertEquals(1200, vm.state.value.amountDueAfterPayment)
+    }
+
+    @Test
+    fun sellMembershipRejectsAnEndBeforeTheStart() = runTest {
+        monthlyPlanId()
+        val memberId = members.addMember("Ravi").getOrThrow()
+        val vm = SellMembershipViewModel(memberId, plans, memberships)
+        vm.onPlanSelect(vm.state.first { it.plans.isNotEmpty() }.plans.single())
+        vm.state.first { it.selectedPlan != null }
+
+        vm.onEndDateChange(LocalDate(2026, 10, 17))
+        assertEquals("", vm.state.value.daysText, "never a negative length")
+        vm.save()
+        assertEquals(UiMessage.Invalid(ValidationError.END_BEFORE_START), vm.state.value.errorMessage)
+
+        vm.onEndDateChange(LocalDate(2026, 11, 5))
+        assertEquals("1", vm.state.value.daysText)
+    }
+
+    @Test
+    fun sellMembershipSaysWhetherAnythingWasPaid() = runTest {
+        monthlyPlanId()
+        val memberId = members.addMember("Ravi").getOrThrow()
+        val vm = SellMembershipViewModel(memberId, plans, memberships)
+        vm.onPlanSelect(vm.state.first { it.plans.isNotEmpty() }.plans.single())
+        vm.state.first { it.selectedPlan != null }
+
+        vm.onFirstPaymentChange("")
+        vm.save()
+        val sold = assertIs<SellMembershipEvent.Sold>(vm.events.first())
+        assertFalse(sold.paidNow, "pay later has no receipt to send")
     }
 
     @Test

@@ -30,7 +30,7 @@ data class SellMembershipUiState(
     val selectedPlan: Plan? = null,
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
-    /** Length in days, both ends counted; kept in step with [endDate]. */
+    /** Length in days, both ends counted; kept in step with [endDate], and blank while the end is before the start. */
     val daysText: String = "",
     val priceText: String = "",
     val discountText: String = "",
@@ -80,6 +80,7 @@ data class SellMembershipUiState(
 
     internal fun validationError(): UiMessage? = when {
         selectedPlan == null -> UiMessage.ChoosePlan
+        startDate != null && endDate != null && endDate < startDate -> UiMessage.Invalid(ValidationError.END_BEFORE_START)
         startDate == null || endDate == null || daysText.toIntOrNull()?.takeIf { it >= 1 } == null -> UiMessage.ChooseDates
         price == null -> UiMessage.EnterPrice
         discount == null -> UiMessage.EnterDiscount
@@ -91,7 +92,8 @@ data class SellMembershipUiState(
 }
 
 sealed interface SellMembershipEvent {
-    data class Sold(val membershipId: String) : SellMembershipEvent
+    /** [paidNow] is false for a pay-later sale, which has nothing to send a receipt for. */
+    data class Sold(val membershipId: String, val paidNow: Boolean) : SellMembershipEvent
 }
 
 /** Sells a new membership or renews one; the form is pre-filled from the chosen plan, a renewal's from the last one. */
@@ -138,7 +140,7 @@ class SellMembershipViewModel(
                     selectedPlan = plan,
                     startDate = quote.startDate,
                     endDate = quote.endDate,
-                    daysText = lengthInDays(quote.startDate, quote.endDate).toString(),
+                    daysText = lengthText(quote.startDate, quote.endDate),
                     priceText = quote.price.toString(),
                     discountText = "",
                     errorMessage = null,
@@ -162,12 +164,12 @@ class SellMembershipViewModel(
             days != null -> date.plus(days - 1, DateTimeUnit.DAY)
             else -> it.endDate
         }
-        it.copy(startDate = date, endDate = end, daysText = end?.let { e -> lengthInDays(date, e).toString() } ?: it.daysText, errorMessage = null, hasChanges = true)
+        it.copy(startDate = date, endDate = end, daysText = end?.let { e -> lengthText(date, e) } ?: it.daysText, errorMessage = null, hasChanges = true)
     }
 
     fun onEndDateChange(date: LocalDate) = _state.update {
         val start = it.startDate
-        it.copy(endDate = date, daysText = start?.let { s -> lengthInDays(s, date).toString() } ?: it.daysText, errorMessage = null, hasChanges = true)
+        it.copy(endDate = date, daysText = start?.let { s -> lengthText(s, date) } ?: it.daysText, errorMessage = null, hasChanges = true)
     }
 
     /** Typing a length moves the end date; an unusable number waits until it is fixed. */
@@ -189,7 +191,7 @@ class SellMembershipViewModel(
         _state.update {
             val start = it.startDate ?: return@update it
             val end = plan.endDateFor(start)
-            it.copy(endDate = end, daysText = lengthInDays(start, end).toString(), priceText = plan.defaultPrice.toString(), errorMessage = null, hasChanges = true)
+            it.copy(endDate = end, daysText = lengthText(start, end), priceText = plan.defaultPrice.toString(), errorMessage = null, hasChanges = true)
                 .withPaidInFull()
         }
     }
@@ -208,6 +210,7 @@ class SellMembershipViewModel(
             return
         }
         _state.update { it.copy(isSaving = true, errorMessage = null) }
+        val firstPayment = parseRupees(current.firstPaymentText)
         viewModelScope.launch {
             membershipUseCases.sellMembership(
                 memberId = memberId,
@@ -217,14 +220,14 @@ class SellMembershipViewModel(
                 price = parseRupees(current.priceText),
                 discount = parseRupees(current.discountText) ?: 0,
                 notes = current.notes,
-                firstPaymentAmount = parseRupees(current.firstPaymentText),
+                firstPaymentAmount = firstPayment,
                 firstPaymentMode = current.paymentMode,
             )
-                .onSuccess { eventChannel.send(SellMembershipEvent.Sold(it)) }
+                .onSuccess { eventChannel.send(SellMembershipEvent.Sold(it, paidNow = (firstPayment ?: 0) > 0)) }
                 .onFailure { e -> _state.update { it.copy(isSaving = false, errorMessage = e.toUiMessage()) } }
         }
     }
 }
 
-/** Days covered from [start] to [end], both included. */
-private fun lengthInDays(start: LocalDate, end: LocalDate): Int = start.daysUntil(end) + 1
+/** Days covered from [start] to [end], both included; blank when [end] is before [start], never a negative count. */
+private fun lengthText(start: LocalDate, end: LocalDate): String = (start.daysUntil(end) + 1).takeIf { it >= 1 }?.toString().orEmpty()
