@@ -205,7 +205,6 @@
     <string name="setup_import_body">Excel या Google Sheets से CSV, जिसमें हर सदस्य का प्लान, खत्म होने की तारीख और बकाया हो।</string>
     <string name="setup_later_title">बाद में जोड़ें</string>
     <string name="setup_later_body">खाली जिम से शुरू करें और सदस्य आते-आते जोड़ें।</string>
-    <string name="section_developer">डेवलपर</string>
     <string name="replay_setup">जिम सेटअप दोबारा चलाएँ</string>
     <string name="replay_setup_body">नए जिम का सेटअप फिर से दिखाता है। वहाँ जोड़े गए प्लान असली हैं, बाद में हटा दें।</string>
     <string name="setup_per_month">%1$s प्रति माह</string>
@@ -250,15 +249,12 @@
     <string name="theme_system">फ़ोन जैसा</string>
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>
-    <string name="theme_hint">“फ़ोन जैसा” आपके फ़ोन की डिस्प्ले सेटिंग के हिसाब से चलेगा।</string>
     <string name="section_language">भाषा</string>
     <string name="language_system">फ़ोन जैसी</string>
     <string name="language_english">English</string>
     <string name="language_hindi">हिन्दी</string>
-    <string name="section_notifications">सूचनाएँ</string>
     <string name="morning_update">सुबह की अपडेट</string>
     <string name="morning_update_body">हर सुबह: आज किसकी सदस्यता खत्म हो रही है, बकाया, और इस महीने कितना मिला।</string>
-    <string name="morning_update_time">समय</string>
     <string name="morning_update_set_time">समय चुनें</string>
     <string name="morning_update_denied">इस ऐप की सूचनाएँ बंद हैं। फ़ोन की सेटिंग में इन्हें चालू करें।</string>
     <string name="time_am">%1$d:%2$s AM</string>
@@ -332,15 +328,11 @@
     <string name="discounted_to_pay">%1$s देना है</string>
     <string name="demo_banner">डेमो मोड · नमूना डेटा</string>
     <string name="demo_exit">डेमो बंद करें</string>
-    <string name="section_demo">डेमो</string>
-    <string name="demo_title">डेमो डेटा</string>
-    <string name="demo_body">नमूना सदस्यों, प्लान और भुगतानों के साथ ऐप दिखाएँ। ये अलग डेमो जगह में खुलते हैं; आपके जिम का रिकॉर्ड नहीं छुआ जाता।</string>
     <string name="demo_active_body">आप नमूना डेटा देख रहे हैं। आपके जिम का रिकॉर्ड सुरक्षित है और डेमो बंद करते ही वापस आ जाएगा।</string>
     <string name="demo_start">डेमो शुरू करें</string>
     <string name="demo_starting">डेमो तैयार हो रहा है…</string>
     <string name="demo_sheet_body">नमूना डेटा अपनी अलग जगह में खुलता है। कभी भी डेमो बंद करें, आपका रिकॉर्ड बिना बदले वापस मिलेगा।</string>
     <string name="demo_failed">डेमो शुरू नहीं हो सका। फिर से कोशिश करें।</string>
-    <string name="section_about">जानकारी</string>
     <string name="version">वर्ज़न %1$s</string>
     <string name="credits">musa_fir ने ❤️ से बनाया · कोई अधिकार सुरक्षित नहीं</string>
     <string name="setup_title">अपना जिम सेट करें</string>
@@ -584,7 +576,6 @@
     </plurals>
     <!-- WhatsApp: automatic sending through the gym's own number -->
     <string name="section_whatsapp">WhatsApp</string>
-    <string name="wa_settings_title">अपने-आप जाने वाले संदेश</string>
     <string name="wa_settings_off">जुड़ा नहीं है। संदेश भेजने के लिए WhatsApp खुलता है।</string>
     <string name="wa_screen_subtitle">रसीदें, स्वागत और याद-दिलाने वाले संदेश अपने-आप</string>
     <string name="wa_unavailable_title">अभी उपलब्ध नहीं</string>
@@ -689,7 +680,6 @@
     <string name="signin_apple">Apple से जारी रखें</string>
     <string name="signin_or_phone">या अपने मोबाइल नंबर से</string>
     <string name="err_no_connection">इंटरनेट कनेक्शन नहीं है। जाँचकर फिर कोशिश करें।</string>
-    <string name="section_account">खाता</string>
     <string name="account_signed_in_as">%1$s से साइन इन किया है</string>
     <string name="sign_out">साइन आउट करें</string>
     <string name="signing_out">साइन आउट हो रहा है…</string>
@@ -857,6 +847,16 @@
     <string name="web_app_also">वेब पर भी:</string>
     <string name="web_app_title">वेब पर My Gym</string>
     <string name="web_app_body">ब्राउज़र में वही जिम, लैपटॉप या रिसेप्शन के कंप्यूटर के लिए। उसी खाते से साइन इन करें।</string>
-    <string name="open_web_app">वेब पर खोलें</string>
     <string name="privacy_policy">निजता नीति और शर्तें</string>
+    <string name="signed_in_as">इस खाते से साइन इन है</string>
+    <string name="section_messages_alerts">संदेश और सूचनाएँ</string>
+    <string name="section_app">ऐप</string>
+    <string name="section_more">और</string>
+    <string name="morning_update_daily_at">हर दिन %1$s पर</string>
+    <string name="demo_try">डेमो आज़माएँ</string>
+    <string name="demo_try_body">नमूना डेटा, अपनी अलग जगह में</string>
+    <plurals name="home_cards_shown">
+        <item quantity="one">%2$d में से %1$d कार्ड चालू</item>
+        <item quantity="other">%2$d में से %1$d कार्ड चालू</item>
+    </plurals>
 </resources>

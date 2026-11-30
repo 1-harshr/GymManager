@@ -135,26 +135,16 @@ fun WhatsAppScreen(onBack: () -> Unit) {
 
 /** The row on the main Settings screen: whether Make is set up, tapping through to [WhatsAppScreen]. */
 @Composable
-internal fun WhatsAppSettingsCard(onOpen: () -> Unit) {
+internal fun WhatsAppSettingsRow(onOpen: () -> Unit) {
     val whatsApp = LocalAppDependencies.current.whatsApp
     val settings by whatsApp.observeSettings().collectAsStateWithLifecycle(WhatsAppSettings())
-    MyGymCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
-            Icon(MyGymIcons.MessageCircle, contentDescription = null, tint = MyGymTheme.colors.ink)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
-                    Text(stringResource(Res.string.wa_settings_title), style = MyGymTheme.typography.bodyStrong)
-                    ExperimentalBadge()
-                }
-                Text(
-                    stringResource(if (whatsApp.isAvailable && settings.isSetUp) Res.string.wa_settings_on else Res.string.wa_settings_off),
-                    style = MyGymTheme.typography.body,
-                    color = MyGymTheme.colors.inkMuted,
-                )
-            }
-            Icon(MyGymIcons.ChevronRight, contentDescription = null, tint = MyGymTheme.colors.inkMuted)
-        }
-    }
+    SettingsNavRow(
+        MyGymIcons.MessageCircle,
+        stringResource(Res.string.section_whatsapp),
+        stringResource(if (whatsApp.isAvailable && settings.isSetUp) Res.string.wa_settings_on else Res.string.wa_settings_off),
+        badge = { ExperimentalBadge() },
+        onClick = onOpen,
+    )
 }
 
 @Composable
