@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { accountDeletionPlan, deleteAccount } from '@/data/account'
 import { explain } from '@/data/errors'
 import { PageHeader } from '@/components/Layout'
-import { Button, Card, Field, Skeleton, TextInput } from '@/components/ui'
+import { Button, Card, ConfirmSheet, Field, Skeleton, TextInput } from '@/components/ui'
 
 /**
  * Deleting your own account for good. Says what goes with it first: only the account, the whole gym when
@@ -17,6 +17,7 @@ export function DeleteAccountPanel({ gym, onOpenStaff }: { gym: { id: string; na
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
 
   if (plan.isPending) return <Skeleton className="h-40" />
   if (plan.isError) {
@@ -50,6 +51,23 @@ export function DeleteAccountPanel({ gym, onOpenStaff }: { gym: { id: string; na
   const withGym = plan.data === 'gym'
   // Deleting the gym asks for its name first, so it can't happen by a slip.
   const confirmed = !withGym || typed.trim().toLowerCase() === name.trim().toLowerCase()
+  async function remove() {
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteAccount(gym?.id ?? null)
+      client.clear()
+    } catch (e) {
+      setError(explain(e))
+      setConfirming(false)
+      setBusy(false)
+      // Someone may have joined or left meanwhile, changing what deleting would do.
+      plan.refetch()
+    }
+  }
+
+  // Typing the gym's name already confirms deleting it; deleting just the account asks once more in a sheet,
+  // so it never happens in one tap.
   return (
     <Card className="space-y-5 p-5">
       <p className="text-body">
@@ -69,22 +87,19 @@ export function DeleteAccountPanel({ gym, onOpenStaff }: { gym: { id: string; na
         kind="danger"
         busy={busy}
         disabled={!confirmed}
-        onClick={async () => {
-          setBusy(true)
-          setError(null)
-          try {
-            await deleteAccount(gym?.id ?? null)
-            client.clear()
-          } catch (e) {
-            setError(explain(e))
-            setBusy(false)
-            // Someone may have joined or left meanwhile, changing what deleting would do.
-            plan.refetch()
-          }
-        }}
+        onClick={withGym ? remove : () => setConfirming(true)}
       >
         {withGym ? 'Delete my account and gym' : 'Delete my account'}
       </Button>
+      <ConfirmSheet
+        open={confirming}
+        busy={busy}
+        title="Delete your account?"
+        body="You’ll be signed out right away. This can’t be undone."
+        confirmLabel="Delete my account"
+        onClose={() => setConfirming(false)}
+        onConfirm={remove}
+      />
     </Card>
   )
 }

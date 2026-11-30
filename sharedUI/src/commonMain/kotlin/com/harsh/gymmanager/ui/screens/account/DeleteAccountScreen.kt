@@ -13,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +25,7 @@ import com.harsh.gymmanager.domain.repository.GymRepository
 import com.harsh.gymmanager.presentation.account.DeleteAccountViewModel
 import com.harsh.gymmanager.ui.LocalSnackbar
 import com.harsh.gymmanager.ui.components.ButtonKind
+import com.harsh.gymmanager.ui.components.ConfirmSheet
 import com.harsh.gymmanager.ui.components.LoadingMark
 import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.MyGymCard
@@ -48,6 +52,7 @@ fun DeleteAccountScreen(gyms: GymRepository, onBack: () -> Unit, onOpenStaff: ()
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it.resolve()) } }
+    var confirming by remember { mutableStateOf(false) }
 
     val gymName = state.gymName.orEmpty()
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -99,11 +104,23 @@ fun DeleteAccountScreen(gyms: GymRepository, onBack: () -> Unit, onOpenStaff: ()
                     deletion == AccountDeletion.ACCOUNT_AND_GYM -> stringResource(Res.string.delete_account_and_gym_confirm)
                     else -> stringResource(Res.string.delete_account_confirm)
                 },
-                vm::delete,
+                // Deleting the gym is already confirmed by typing its name; deleting just the account asks once
+                // more here, so it never happens in one tap.
+                { if (deletion == AccountDeletion.ACCOUNT) confirming = true else vm.delete() },
                 Modifier.fillMaxWidth().screenGutter().navigationBarsPadding().padding(vertical = MyGymSpace.md),
                 kind = ButtonKind.Danger,
                 enabled = state.canDelete,
             )
         }
+    }
+
+    if (confirming) {
+        ConfirmSheet(
+            title = stringResource(Res.string.delete_account_confirm_title),
+            body = stringResource(Res.string.delete_account_confirm_body),
+            confirmLabel = stringResource(Res.string.delete_account_confirm),
+            onConfirm = { vm.delete(); confirming = false },
+            onDismiss = { confirming = false },
+        )
     }
 }
