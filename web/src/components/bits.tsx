@@ -154,7 +154,10 @@ export function Chips({ chips, onPick }: { chips: { label: string; key: string; 
   )
 }
 
-/** Rupees: a ₹ inside the field, digits only. */
+/** 1500000 → 15,00,000, the Indian way. */
+export const groupIndian = (digits: string) => (digits.length <= 3 ? digits : `${digits.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',')},${digits.slice(-3)}`)
+
+/** Rupees: a ₹ inside the field, digits only, shown with Indian commas as they're typed. */
 export function MoneyInput({
   value,
   onChange,
@@ -177,9 +180,9 @@ export function MoneyInput({
         id={id}
         inputMode="numeric"
         autoFocus={autoFocus}
-        value={value}
+        value={groupIndian(value.replace(/\D/g, ''))}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d,]/g, ''))}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         className="h-full min-w-0 flex-1 bg-transparent pr-4 text-body-strong tnum outline-none placeholder:font-normal placeholder:text-muted/60"
       />
     </div>
