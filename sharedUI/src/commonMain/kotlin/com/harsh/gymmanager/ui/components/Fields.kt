@@ -1,5 +1,8 @@
 package com.harsh.gymmanager.ui.components
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalFocusManager
@@ -120,7 +123,8 @@ fun MyGymTextField(
                     onDone()
                 },
             ),
-            visualTransformation = visualTransformation,
+            // An amount field shows Indian commas as it's typed; what's stored stays plain digits.
+            visualTransformation = if (prefix == "₹" && visualTransformation == VisualTransformation.None) RupeeGrouping else visualTransformation,
             interactionSource = interaction,
             decorationBox = { inner ->
                 Row(
@@ -285,5 +289,24 @@ fun SuggestionChips(labels: List<String>, onPick: (Int) -> Unit, modifier: Modif
                 )
             }
         }
+    }
+}
+
+/** Shows a typed amount with Indian commas (1,00,000) while what's stored stays plain digits. */
+internal object RupeeGrouping : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        if (raw.length <= 3 || !raw.all(Char::isDigit)) return TransformedText(text, OffsetMapping.Identity)
+        // A comma goes before these positions: before the last three digits, then every two.
+        val commasBefore = buildSet {
+            var i = raw.length - 3
+            while (i > 0) { add(i); i -= 2 }
+        }
+        val out = buildString { raw.forEachIndexed { i, c -> if (i in commasBefore) append(','); append(c) } }
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset + commasBefore.count { it <= offset }
+            override fun transformedToOriginal(offset: Int) = out.take(offset).count { it != ',' }
+        }
+        return TransformedText(AnnotatedString(out), mapping)
     }
 }
