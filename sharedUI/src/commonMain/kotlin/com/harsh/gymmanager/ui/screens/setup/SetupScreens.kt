@@ -349,8 +349,8 @@ private fun IconDisc(icon: ImageVector) {
 }
 
 /**
- * The end of setup: Kettu cheers, and a summary of the plans on sale and the [added] members
- * brought in. [onHome] and [onAddMember] leave setup.
+ * The end of setup: Kettu cheers, and a summary of the plans on sale and the members in the gym,
+ * which counts the [added] members brought in. [onHome] and [onAddMember] leave setup.
  */
 @Composable
 fun SetupDoneScreen(added: Int, onHome: () -> Unit, onAddMember: () -> Unit) {
@@ -358,6 +358,8 @@ fun SetupDoneScreen(added: Int, onHome: () -> Unit, onAddMember: () -> Unit) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     val plans by remember { deps.planUseCases.observePlans().catch { emit(emptyList()) } }.collectAsStateWithLifecycle(null)
+    // Counts the whole gym, not just this run: a replayed setup still has the members added before.
+    val members by remember { deps.memberUseCases.observeMembers().catch { emit(emptyList()) } }.collectAsStateWithLifecycle(null)
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).screenGutter().padding(vertical = MyGymSpace.xl),
@@ -381,12 +383,20 @@ fun SetupDoneScreen(added: Int, onHome: () -> Unit, onAddMember: () -> Unit) {
                         done = planCount > 0,
                     )
                 }
-                SummaryLine(
-                    MyGymIcons.Users,
-                    if (added > 0) pluralStringResource(Res.plurals.setup_done_members, added, added)
-                    else stringResource(Res.string.setup_done_no_members),
-                    done = added > 0,
-                )
+                // [added] covers an import the list hasn't caught up with yet.
+                val memberCount = members?.let { maxOf(it.size, added) }
+                if (memberCount != null) {
+                    SummaryLine(
+                        MyGymIcons.Users,
+                        when {
+                            memberCount == 0 -> stringResource(Res.string.setup_done_no_members)
+                            // Members from before this run weren't "brought in" now, so just count them.
+                            memberCount > added -> pluralStringResource(Res.plurals.setup_done_gym_members, memberCount, memberCount)
+                            else -> pluralStringResource(Res.plurals.setup_done_members, memberCount, memberCount)
+                        },
+                        done = memberCount > 0,
+                    )
+                }
             }
         }
         Column(

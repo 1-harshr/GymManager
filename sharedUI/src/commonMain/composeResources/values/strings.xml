@@ -488,6 +488,10 @@
         <item quantity="one">%1$d member brought in</item>
         <item quantity="other">%1$d members brought in</item>
     </plurals>
+    <plurals name="setup_done_gym_members">
+        <item quantity="one">%1$d member in your gym</item>
+        <item quantity="other">%1$d members in your gym</item>
+    </plurals>
     <plurals name="setup_add_plans">
         <item quantity="one">Add %1$d plan</item>
         <item quantity="other">Add %1$d plans</item>

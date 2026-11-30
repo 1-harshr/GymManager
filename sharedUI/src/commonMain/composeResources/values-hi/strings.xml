@@ -488,6 +488,10 @@
         <item quantity="one">%1$d सदस्य जोड़ा गया</item>
         <item quantity="other">%1$d सदस्य जोड़े गए</item>
     </plurals>
+    <plurals name="setup_done_gym_members">
+        <item quantity="one">आपके जिम में %1$d सदस्य</item>
+        <item quantity="other">आपके जिम में %1$d सदस्य</item>
+    </plurals>
     <plurals name="setup_add_plans">
         <item quantity="one">%1$d प्लान जोड़ें</item>
         <item quantity="other">%1$d प्लान जोड़ें</item>
