@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useBlocker } from 'react-router'
 import { MoreHorizontal, type LucideIcon } from 'lucide-react'
 import type { Tone } from '@/lib/domain'
@@ -39,44 +40,70 @@ export interface MenuItem {
   destructive?: boolean
 }
 
-/** A round "more" button with a small menu below it. */
+/** A round "more" button with a small menu below it, or above it when there's no room below. */
 export function Menu({ items, label, icon = MoreHorizontal, filled = true }: { items: MenuItem[]; label: string; icon?: LucideIcon; filled?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<CSSProperties>()
   const box = useRef<HTMLDivElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
+      const inside = box.current?.contains(e.target as Node) || menu.current?.contains(e.target as Node)
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !inside) setOpen(false)
     }
+    // The menu is pinned to the viewport, so on scroll it would drift away from its button.
+    const dismiss = () => setOpen(false)
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', close)
+    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('resize', dismiss)
     return () => {
       document.removeEventListener('mousedown', close)
       document.removeEventListener('keydown', close)
+      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', dismiss)
     }
+  }, [open])
+  // Placed before paint so the menu never flashes in the wrong spot.
+  useLayoutEffect(() => {
+    if (!open || !box.current || !menu.current) return
+    const b = box.current.getBoundingClientRect()
+    const below = window.innerHeight - b.bottom
+    const up = below < menu.current.offsetHeight + 8 && b.top > below
+    setPos({ right: document.documentElement.clientWidth - b.right, ...(up ? { bottom: window.innerHeight - b.top + 4 } : { top: b.bottom + 4 }) })
   }, [open])
   if (items.length === 0) return null
   return (
     <div ref={box} className="relative" onClick={(e) => e.stopPropagation()}>
       <IconButton icon={icon} label={label} filled={filled} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
-      {open ? (
-        <div role="menu" className="absolute right-0 top-12 z-30 min-w-56 overflow-hidden rounded-[18px] bg-surface p-1.5 shadow-[var(--shadow-float)] ring-1 ring-line/60 animate-pop">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              role="menuitem"
-              onClick={() => {
-                setOpen(false)
-                item.onClick()
-              }}
-              className={cx('flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-body transition hover:bg-sunken', item.destructive && 'text-due')}
+      {/* In a portal: the rounded cards it sits in (Staff, Plans) have overflow-hidden and used to clip it. */}
+      {open
+        ? createPortal(
+            <div
+              ref={menu}
+              role="menu"
+              style={pos ?? { visibility: 'hidden' }}
+              className="fixed z-40 min-w-56 overflow-hidden rounded-[18px] bg-surface p-1.5 shadow-[var(--shadow-float)] ring-1 ring-line/60 animate-pop"
             >
-              {item.icon ? <item.icon className="size-[18px]" /> : null}
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {items.map((item) => (
+                <button
+                  key={item.label}
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false)
+                    item.onClick()
+                  }}
+                  className={cx('flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-body transition hover:bg-sunken', item.destructive && 'text-due')}
+                >
+                  {item.icon ? <item.icon className="size-[18px]" /> : null}
+                  {item.label}
+                </button>
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }
