@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.harsh.gymmanager.LocalAppDependencies
 import com.harsh.gymmanager.domain.model.DurationUnit
 import com.harsh.gymmanager.presentation.planedit.PlanEditEvent
+import com.harsh.gymmanager.presentation.planedit.PlanEditUiState
 import com.harsh.gymmanager.presentation.planedit.PlanEditViewModel
 import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.MyGymTextField
@@ -61,24 +62,45 @@ fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
         }
     }
 
+    PlanEditContent(
+        state, back,
+        onNameChange = vm::onNameChange,
+        onDurationChange = vm::onDurationChange,
+        onDurationUnitChange = vm::onDurationUnitChange,
+        onPriceChange = vm::onPriceChange,
+        onSave = vm::save,
+    )
+}
+
+/** The form itself, apart from the view model, so previews can show it in any state. */
+@Composable
+internal fun PlanEditContent(
+    state: PlanEditUiState,
+    onBack: () -> Unit,
+    onNameChange: (String) -> Unit,
+    onDurationChange: (String) -> Unit,
+    onDurationUnitChange: (DurationUnit) -> Unit,
+    onPriceChange: (String) -> Unit,
+    onSave: () -> Unit,
+) {
     Column(Modifier.fillMaxSize().imePadding()) {
-        PushedHeader(if (state.isEditing) stringResource(Res.string.edit_plan) else stringResource(Res.string.new_plan), back)
+        PushedHeader(if (state.isEditing) stringResource(Res.string.edit_plan) else stringResource(Res.string.new_plan), onBack)
         if (state.isLoading) LoadingMark(Modifier.weight(1f)) else Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).screenGutter(),
             verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg),
         ) {
             MyGymTextField(
-                state.name, vm::onNameChange, stringResource(Res.string.plan_name),
+                state.name, onNameChange, stringResource(Res.string.plan_name),
                 error = state.nameError?.asString(), placeholder = stringResource(Res.string.plan_name_hint), capitalization = KeyboardCapitalization.Words,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md), verticalAlignment = Alignment.Bottom) {
                 MyGymTextField(
-                    state.durationText, vm::onDurationChange, stringResource(Res.string.plan_length),
+                    state.durationText, onDurationChange, stringResource(Res.string.plan_length),
                     Modifier.weight(1f), error = state.durationError?.asString(), keyboardType = KeyboardType.Number,
                 )
                 SegmentedControl(
                     listOf(DurationUnit.DAYS, DurationUnit.MONTHS), state.durationUnit,
-                    { it?.let(vm::onDurationUnitChange) },
+                    { it?.let(onDurationUnitChange) },
                     { if (it == DurationUnit.DAYS) stringResource(Res.string.unit_days) else stringResource(Res.string.unit_months) },
                     Modifier.weight(1.2f).padding(bottom = if (state.durationError != null) 24.dp else 6.dp),
                 )
@@ -88,12 +110,13 @@ fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
                 lengths.map { (value, unit) -> durationLabel(value, unit) },
                 onPick = { i ->
                     val (value, unit) = lengths[i]
-                    vm.onDurationChange(value.toString())
-                    vm.onDurationUnitChange(unit)
+                    onDurationChange(value.toString())
+                    onDurationUnitChange(unit)
                 },
+                singleRow = true,
             )
             MyGymTextField(
-                state.priceText, vm::onPriceChange, stringResource(Res.string.price),
+                state.priceText, onPriceChange, stringResource(Res.string.price),
                 error = state.priceError?.asString(), prefix = "₹", keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
             )
             if (state.isEditing) {
@@ -112,7 +135,7 @@ fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
         }
         MyGymButton(
             if (state.isSaving) stringResource(Res.string.saving) else if (state.isEditing) stringResource(Res.string.save_changes) else stringResource(Res.string.add_plan),
-            vm::save,
+            onSave,
             Modifier.fillMaxWidth().screenGutter().navigationBarsPadding().padding(vertical = MyGymSpace.md),
             enabled = !state.isSaving && !state.isLoading,
         )
