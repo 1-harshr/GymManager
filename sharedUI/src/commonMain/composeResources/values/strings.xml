@@ -619,6 +619,8 @@
     <string name="wa_unavailable_body">Automatic messages are always off during a demo.</string>
     <string name="wa_settings_on">On · sent through Make.com</string>
     <string name="wa_setup_title">Send messages automatically</string>
+    <string name="wa_experimental">Experimental</string>
+    <string name="wa_experimental_note">Optional, and not fully tested yet. Without it, the app opens WhatsApp for you to send each message yourself.</string>
     <string name="wa_setup_body">Messages go out from the gym’s WhatsApp Business number through a free Make.com scenario. Set it up once:</string>
     <string name="wa_setup_step1">1. In Meta’s WhatsApp Manager, add the gym’s number and create the message templates listed below.</string>
     <string name="wa_setup_step2">2. In Make.com, create a scenario: Webhooks → Custom webhook, then WhatsApp Business Cloud → Make an API Call with the body set to graph_body, then a Webhook response.</string>

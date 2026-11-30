@@ -1,5 +1,7 @@
 package com.harsh.gymmanager.ui.screens.settings
 
+import com.harsh.gymmanager.ui.components.BadgeTone
+import com.harsh.gymmanager.ui.components.Badge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -140,7 +142,10 @@ internal fun WhatsAppSettingsCard(onOpen: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
             Icon(MyGymIcons.MessageCircle, contentDescription = null, tint = MyGymTheme.colors.ink)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
-                Text(stringResource(Res.string.wa_settings_title), style = MyGymTheme.typography.bodyStrong)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
+                    Text(stringResource(Res.string.wa_settings_title), style = MyGymTheme.typography.bodyStrong)
+                    ExperimentalBadge()
+                }
                 Text(
                     stringResource(if (whatsApp.isAvailable && settings.isSetUp) Res.string.wa_settings_on else Res.string.wa_settings_off),
                     style = MyGymTheme.typography.body,
@@ -165,7 +170,11 @@ private fun SetupCard(current: String, onSave: (String) -> Unit, onCancel: (() -
     val colors = MyGymTheme.colors
     var url by remember { mutableStateOf(current) }
     MyGymCard {
-        Text(stringResource(Res.string.wa_setup_title), style = MyGymTheme.typography.title)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
+            Text(stringResource(Res.string.wa_setup_title), Modifier.weight(1f, fill = false), style = MyGymTheme.typography.title)
+            ExperimentalBadge()
+        }
+        Text(stringResource(Res.string.wa_experimental_note), style = MyGymTheme.typography.body, color = colors.inkMuted)
         Text(stringResource(Res.string.wa_setup_body), style = MyGymTheme.typography.body)
         Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
             listOf(Res.string.wa_setup_step1, Res.string.wa_setup_step2, Res.string.wa_setup_step3).forEach {
@@ -328,3 +337,10 @@ internal suspend fun autoSentText(kind: MessageKind, memberName: String): String
         first,
     )
 }
+
+/**
+ * Sending through Make hasn't been tried with real gyms yet, so it's marked as such wherever it's
+ * offered; the usual way, opening WhatsApp to send by hand, needs none of it.
+ */
+@Composable
+private fun ExperimentalBadge() = Badge(stringResource(Res.string.wa_experimental), BadgeTone.Expiring, showDot = false)

@@ -619,6 +619,8 @@
     <string name="wa_unavailable_body">डेमो के दौरान अपने-आप संदेश हमेशा बंद रहते हैं।</string>
     <string name="wa_settings_on">चालू · Make.com से भेजे जाते हैं</string>
     <string name="wa_setup_title">संदेश अपने-आप भेजें</string>
+    <string name="wa_experimental">प्रयोगात्मक</string>
+    <string name="wa_experimental_note">यह ज़रूरी नहीं है और अभी पूरी तरह जाँचा नहीं गया है। इसके बिना ऐप हर मैसेज भेजने के लिए WhatsApp खोल देता है।</string>
     <string name="wa_setup_body">संदेश जिम के WhatsApp Business नंबर से एक मुफ़्त Make.com scenario के ज़रिए जाते हैं। एक बार सेट करें:</string>
     <string name="wa_setup_step1">1. Meta के WhatsApp Manager में जिम का नंबर जोड़ें और नीचे दिए संदेश templates बनाएँ।</string>
     <string name="wa_setup_step2">2. Make.com में एक scenario बनाएँ: Webhooks → Custom webhook, फिर WhatsApp Business Cloud → Make an API Call (body में graph_body), फिर Webhook response।</string>
