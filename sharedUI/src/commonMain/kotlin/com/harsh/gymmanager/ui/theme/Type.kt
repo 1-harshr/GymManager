@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import gymmanager.sharedui.generated.resources.Res
 import gymmanager.sharedui.generated.resources.barlow_condensed_bold
+import gymmanager.sharedui.generated.resources.barlow_condensed_regular
 import gymmanager.sharedui.generated.resources.barlow_condensed_semibold
 import gymmanager.sharedui.generated.resources.barlow_medium
 import gymmanager.sharedui.generated.resources.barlow_regular
@@ -35,6 +36,8 @@ data class MyGymTypography(
 @Composable
 internal fun myGymTypography(): MyGymTypography {
     val display = FontFamily(
+        // Regular is for quiet headings, like setup's "Step 1 of 2".
+        Font(Res.font.barlow_condensed_regular, FontWeight.Normal),
         Font(Res.font.barlow_condensed_semibold, FontWeight.SemiBold),
         Font(Res.font.barlow_condensed_bold, FontWeight.Bold),
     )
