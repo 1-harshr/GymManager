@@ -678,6 +678,7 @@
     <string name="signin_resend_in">Send again in %1$s</string>
     <string name="signin_try_demo">Try the demo</string>
     <string name="err_enter_phone">Enter a 10-digit mobile number</string>
+    <string name="err_phone_taken">Already used by %1$s</string>
     <string name="err_enter_code">Enter the 6-digit code</string>
     <string name="err_signin_wrong_code">That code didn’t work. Check it, or send a new one.</string>
     <string name="err_signin_too_many">Too many tries. Wait a minute and try again.</string>

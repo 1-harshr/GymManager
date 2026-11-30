@@ -79,6 +79,7 @@ private fun UiMessage.text(): Text = when (this) {
         },
     )
     UiMessage.EnterPhone -> Text.Plain(Res.string.err_enter_phone)
+    is UiMessage.PhoneTaken -> Text.Plain(Res.string.err_phone_taken, listOf(name))
     UiMessage.EnterCode -> Text.Plain(Res.string.err_enter_code)
     is UiMessage.SignInFailed -> Text.Plain(
         when (problem) {

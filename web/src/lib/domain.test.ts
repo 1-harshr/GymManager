@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { membershipEndDate } from './dates'
-import { amountSuggestions, EMPTY_USAGE, goneQuiet, memberStatus, withStatus, normalizeIndianPhone, pace, renewalStartDate, statusShortLabel } from './domain'
+import { amountSuggestions, EMPTY_USAGE, goneQuiet, memberStatus, withStatus, normalizeIndianPhone, pace, phoneOwner, renewalStartDate, statusShortLabel } from './domain'
 import { parseDate, parseMembersCsv } from './csv'
 import { formatRupees } from './format'
 
@@ -102,5 +102,27 @@ describe('gone quiet', () => {
       ['recent', 14],
       ['away', 30],
     ])
+  })
+})
+
+describe('phoneOwner', () => {
+  const members = [
+    { member_id: 'a', name: 'Ravi', phone: '98765 43210' },
+    { member_id: 'b', name: 'Amit', phone: null },
+  ]
+
+  it('finds a member with the same number however it is written', () => {
+    expect(phoneOwner(members, '9876543210')?.name).toBe('Ravi')
+    expect(phoneOwner(members, '+91 98765-43210')?.name).toBe('Ravi')
+    expect(phoneOwner(members, '09876543210')?.name).toBe('Ravi')
+  })
+
+  it('lets a member keep their own number', () => {
+    expect(phoneOwner(members, '9876543210', 'a')).toBeNull()
+  })
+
+  it('ignores blank and new numbers', () => {
+    expect(phoneOwner(members, '')).toBeNull()
+    expect(phoneOwner(members, '9123456780')).toBeNull()
   })
 })

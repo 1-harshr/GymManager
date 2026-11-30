@@ -678,6 +678,7 @@
     <string name="signin_web_link">वेब पर भी इस्तेमाल कर सकते हैं</string>
     <string name="signin_try_demo">डेमो देखें</string>
     <string name="err_enter_phone">10 अंकों का मोबाइल नंबर डालें</string>
+    <string name="err_phone_taken">यह नंबर पहले से %1$s का है</string>
     <string name="err_enter_code">6 अंकों का कोड डालें</string>
     <string name="err_signin_wrong_code">यह कोड काम नहीं किया। इसे जाँचें, या नया कोड भेजें।</string>
     <string name="err_signin_too_many">बहुत ज़्यादा कोशिशें हो गईं। एक मिनट रुककर फिर कोशिश करें।</string>
