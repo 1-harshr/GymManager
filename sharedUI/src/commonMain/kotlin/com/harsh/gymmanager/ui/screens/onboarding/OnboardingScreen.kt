@@ -47,7 +47,6 @@ import com.harsh.gymmanager.domain.repository.GymRepository
 import com.harsh.gymmanager.presentation.onboarding.OnboardingStep
 import com.harsh.gymmanager.presentation.onboarding.OnboardingUiState
 import com.harsh.gymmanager.presentation.onboarding.OnboardingViewModel
-import com.harsh.gymmanager.ui.components.GhostButton
 import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.MyGymCard
 import com.harsh.gymmanager.ui.components.MyGymIconButton
@@ -65,10 +64,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Right after signing in to no gym: the owner sets one up, staff join with their owner's code.
- * Sign out is there for someone on the wrong account; deleting the account is in Settings.
+ * Signing out and deleting the account are in Settings.
  */
 @Composable
-fun OnboardingScreen(gyms: GymRepository, onSignOut: () -> Unit) {
+fun OnboardingScreen(gyms: GymRepository) {
     val vm = viewModel { OnboardingViewModel(gyms) }
     val state by vm.state.collectAsStateWithLifecycle()
 
@@ -82,7 +81,7 @@ fun OnboardingScreen(gyms: GymRepository, onSignOut: () -> Unit) {
         },
     ) { step ->
         when (step) {
-            OnboardingStep.CHOOSE -> ChooseStep(onChoose = vm::choose, onSignOut = onSignOut)
+            OnboardingStep.CHOOSE -> ChooseStep(onChoose = vm::choose)
             OnboardingStep.CREATE -> CreateStep(state, vm)
             OnboardingStep.JOIN -> JoinStep(state, vm)
         }
@@ -90,7 +89,7 @@ fun OnboardingScreen(gyms: GymRepository, onSignOut: () -> Unit) {
 }
 
 @Composable
-internal fun ChooseStep(onChoose: (OnboardingStep) -> Unit, onSignOut: () -> Unit) {
+internal fun ChooseStep(onChoose: (OnboardingStep) -> Unit) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     Column(Modifier.fillMaxSize()) {
@@ -117,12 +116,6 @@ internal fun ChooseStep(onChoose: (OnboardingStep) -> Unit, onSignOut: () -> Uni
                 ) { onChoose(OnboardingStep.JOIN) }
             }
         }
-        GhostButton(
-            stringResource(Res.string.sign_out),
-            onSignOut,
-            Modifier.align(Alignment.CenterHorizontally).navigationBarsPadding().padding(vertical = MyGymSpace.md),
-            color = colors.inkMuted,
-        )
     }
 }
 

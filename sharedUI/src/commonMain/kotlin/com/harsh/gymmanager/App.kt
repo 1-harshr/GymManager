@@ -281,7 +281,7 @@ fun App(
                                     val gymRepository = checkNotNull(gyms) { "Signing in needs a GymRepository" }
                                     when (membership) {
                                         null, MembershipState.Loading -> Unit
-                                        MembershipState.NoGym -> OnboardingScreen(gymRepository, onSignOut = signOut)
+                                        MembershipState.NoGym -> OnboardingScreen(gymRepository)
                                         MembershipState.Unavailable -> GymUnavailableScreen(
                                             onRetry = { scope.launch { gymRepository.refresh() } },
                                             onSignOut = signOut,

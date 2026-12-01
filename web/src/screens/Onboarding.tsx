@@ -6,13 +6,13 @@ import { appPath } from '@/lib/location'
 import { explain } from '@/data/errors'
 import { BrandMark } from '@/components/Brand'
 import { DeleteAccountPanel } from '@/screens/DeleteAccount'
-import { Button, Field, IconButton, LinkButton, TextInput, cx } from '@/components/ui'
+import { Button, Field, IconButton, TextInput, cx } from '@/components/ui'
 
 type Step = 'choose' | 'create' | 'join' | 'delete'
 
 /**
  * Signed in but not part of a gym yet: set one up as its owner, or join one with an invite code.
- * Deleting the account isn't offered here, only at /delete-account (the app-store link) and in Settings.
+ * Signing out and deleting the account are in Settings; deleting is also at /delete-account (the app-store link).
  */
 export function Onboarding() {
   // /delete-account opens straight on deleting, for someone following the link from an app store.
@@ -28,9 +28,6 @@ export function Onboarding() {
             <Choice icon={Dumbbell} title="I run a gym" body="Set it up and invite your staff. You’ll be its owner." onClick={() => setStep('create')} />
             <Choice icon={KeyRound} title="I work at a gym" body="Join with the code your owner sent you." onClick={() => setStep('join')} />
           </div>
-          <LinkButton className="mt-10" onClick={() => supabase.auth.signOut()}>
-            Sign out
-          </LinkButton>
         </div>
       ) : step === 'delete' ? (
         <div className="animate-rise">

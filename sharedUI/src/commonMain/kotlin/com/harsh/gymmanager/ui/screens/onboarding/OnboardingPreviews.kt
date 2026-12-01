@@ -14,7 +14,7 @@ import com.harsh.gymmanager.ui.theme.MyGymTheme
 private fun ChoosePreview(dark: Boolean) {
     MyGymTheme(darkTheme = dark) {
         Box(Modifier.fillMaxSize().background(MyGymTheme.colors.bg)) {
-            ChooseStep(onChoose = {}, onSignOut = {})
+            ChooseStep(onChoose = {})
         }
     }
 }
