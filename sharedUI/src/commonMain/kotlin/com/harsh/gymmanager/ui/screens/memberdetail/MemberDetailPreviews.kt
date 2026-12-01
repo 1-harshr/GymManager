@@ -93,6 +93,12 @@ private val SOME_VISITS = MemberAttendance(
     },
 )
 
+/** Came in today: the tick, with the time and Undo beside it. */
+private val IN_TODAY = SOME_VISITS.copy(
+    today = CheckIn(id = "c-today", memberId = "m1", date = TODAY, at = TODAY.atStartOfDayIn(TimeZone.UTC)),
+    lastVisit = TODAY,
+)
+
 @Composable
 private fun MemberPagePreview(detail: MemberDetail, attendance: MemberAttendance, dark: Boolean, detailsOpen: Boolean = false) {
     MyGymTheme(darkTheme = dark) {
@@ -142,3 +148,7 @@ private fun PaidNarrowPreview() = MemberPagePreview(PAID, NO_VISITS, dark = fals
 @Preview(name = "Both folds open · light", widthDp = 412, heightDp = 1300)
 @Composable
 private fun FoldsOpenPreview() = MemberPagePreview(OWING, SOME_VISITS, dark = false, detailsOpen = true)
+
+@Preview(name = "Checked in today · light", widthDp = 412, heightDp = 915)
+@Composable
+private fun CheckedInPreview() = MemberPagePreview(PAID, IN_TODAY, dark = false)

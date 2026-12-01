@@ -1,5 +1,23 @@
 package com.harsh.gymmanager.ui.screens.memberdetail
 
+import androidx.compose.ui.text.style.TextDecoration
+import com.harsh.gymmanager.ui.theme.MyGymRadius
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.material3.Surface
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -486,17 +504,88 @@ internal fun AttendanceCard(
                     )
                 }
             }
-            val checkIn = attendance.today
-            if (checkIn == null) {
-                MyGymButton(stringResource(Res.string.check_in), onCheckIn, icon = MyGymIcons.UserCheck)
-            } else {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(stringResource(Res.string.checked_in_at, checkIn.at.formatTime()), style = MyGymTheme.typography.caption, color = colors.statusActive)
-                    GhostButton(stringResource(Res.string.undo), { onUndo(checkIn.id) })
+            CheckInControl(attendance.today, onCheckIn, onUndo)
+        }
+        if (lastVisit != null) Fold(stringResource(Res.string.recent_visits), initiallyOpen = visitsOpen) { VisitHeatmap(attendance.recent, today) }
+    }
+}
+
+/**
+ * Check in, which turns into a green tick once they're in: the button closes into a circle and the
+ * tick pops in, then the time and Undo slide in beside it. Undo plays it backwards. Opening the page
+ * on someone already in shows the tick without the show.
+ */
+@Composable
+private fun CheckInControl(checkIn: CheckIn?, onCheckIn: () -> Unit, onUndo: (String) -> Unit) {
+    val colors = MyGymTheme.colors
+    val checked = checkIn != null
+    // Kept while Undo fades out, after today's check-in is already gone.
+    var shown by remember { mutableStateOf(checkIn) }
+    if (checkIn != null) shown = checkIn
+    val haptics = LocalHapticFeedback.current
+    var wasChecked by remember { mutableStateOf(checked) }
+    LaunchedEffect(checked) {
+        if (checked && !wasChecked) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        wasChecked = checked
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
+        AnimatedVisibility(
+            checked,
+            enter = fadeIn(tween(250, delayMillis = 350)) + slideInHorizontally(tween(300, delayMillis = 350)) { it / 3 },
+            exit = fadeOut(tween(150)),
+        ) {
+            shown?.let { last ->
+                // Both lines end on the same edge and sit centred against the tick, so Undo carries no padding of its own.
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(Res.string.checked_in_at, last.at.formatTime()), style = MyGymTheme.typography.caption, color = colors.statusActive)
+                    Text(
+                        stringResource(Res.string.undo),
+                        Modifier.clickable(role = Role.Button) { onUndo(last.id) },
+                        style = MyGymTheme.typography.bodyStrong.copy(textDecoration = TextDecoration.Underline),
+                        color = colors.ink,
+                    )
                 }
             }
         }
-        if (lastVisit != null) Fold(stringResource(Res.string.recent_visits), initiallyOpen = visitsOpen) { VisitHeatmap(attendance.recent, today) }
+        val container by animateColorAsState(if (checked) colors.statusActive else colors.accent, tween(300))
+        val content by animateColorAsState(if (checked) colors.statusActiveSoft else colors.onAccent, tween(300))
+        val label = stringResource(if (checked) Res.string.checked_in else Res.string.check_in)
+        Surface(
+            onClick = onCheckIn,
+            enabled = !checked,
+            modifier = Modifier
+                .height(52.dp)
+                .animateContentSize(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
+                .semantics { contentDescription = label },
+            shape = MyGymRadius.pillShape,
+            color = container,
+            contentColor = content,
+        ) {
+            AnimatedContent(
+                checked,
+                transitionSpec = {
+                    (fadeIn(tween(200, delayMillis = 100)) + scaleIn(spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), initialScale = 0.3f))
+                        .togetherWith(fadeOut(tween(100)))
+                        .using(SizeTransform(clip = false))
+                },
+                contentAlignment = Alignment.Center,
+            ) { isIn ->
+                if (isIn) {
+                    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                        Icon(MyGymIcons.Check, contentDescription = null, Modifier.size(26.dp))
+                    }
+                } else {
+                    Row(
+                        Modifier.padding(horizontal = MyGymSpace.xl).height(52.dp),
+                        horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(MyGymIcons.UserCheck, contentDescription = null, Modifier.size(20.dp))
+                        Text(stringResource(Res.string.check_in), style = MyGymTheme.typography.bodyStrong, maxLines = 1)
+                    }
+                }
+            }
+        }
     }
 }
 

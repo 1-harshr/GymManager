@@ -758,6 +758,7 @@
     <string name="check_in">हाज़िरी लगाएँ</string>
     <string name="check_in_member">%1$s की हाज़िरी लगाएँ</string>
     <string name="checked_in_at">%1$s पर हाज़िरी लगी</string>
+    <string name="checked_in">हाज़िरी लग गई</string>
     <string name="in_today">आज आ चुके</string>
     <string name="undo">वापस लें</string>
     <string name="undo_check_in_for">%1$s की हाज़िरी वापस लें</string>

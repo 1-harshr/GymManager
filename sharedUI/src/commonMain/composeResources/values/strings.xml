@@ -758,6 +758,7 @@
     <string name="check_in">Check in</string>
     <string name="check_in_member">Check in %1$s</string>
     <string name="checked_in_at">Checked in at %1$s</string>
+    <string name="checked_in">Checked in</string>
     <string name="in_today">In today</string>
     <string name="undo">Undo</string>
     <string name="undo_check_in_for">Undo check-in for %1$s</string>
