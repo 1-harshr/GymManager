@@ -54,6 +54,20 @@ class SignInViewModelTest {
             identities += token
         }
 
+        val emailSignIns = mutableListOf<Pair<String, String>>()
+        val emailSignUps = mutableListOf<Pair<String, String>>()
+        var failEmail: SignInProblem? = null
+
+        override suspend fun signInWithEmail(email: String, password: String) {
+            failEmail?.let { throw SignInException(it) }
+            emailSignIns += email to password
+        }
+
+        override suspend fun signUpWithEmail(email: String, password: String) {
+            failEmail?.let { throw SignInException(it) }
+            emailSignUps += email to password
+        }
+
         override suspend fun signOut() = Unit
     }
 
@@ -192,5 +206,93 @@ class SignInViewModelTest {
         runCurrent()
         assertFalse(vm.state.value.isBusy)
         assertEquals(UiMessage.SignInFailed(SignInProblem.IDENTITY_REJECTED), vm.state.value.identityError)
+    }
+
+    @Test
+    fun emailSignInSendsWhatWasTyped() = runTest(dispatcher) {
+        val auth = FakeAuth()
+        val vm = SignInViewModel(auth)
+        vm.openEmail()
+        vm.onEmailChange(" owner@gym.in ")
+        vm.onPasswordChange("secret1")
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(listOf("owner@gym.in" to "secret1"), auth.emailSignIns)
+        assertTrue(auth.emailSignUps.isEmpty())
+    }
+
+    @Test
+    fun aBadEmailOrMissingPasswordIsCaughtBeforeAsking() = runTest(dispatcher) {
+        val auth = FakeAuth()
+        val vm = SignInViewModel(auth)
+        vm.openEmail()
+        vm.onEmailChange("owner@gym")
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(UiMessage.EnterEmail, vm.state.value.emailError)
+        assertEquals(UiMessage.EnterPassword, vm.state.value.passwordError)
+        assertTrue(auth.emailSignIns.isEmpty())
+    }
+
+    @Test
+    fun aNewAccountNeedsALongEnoughPassword() = runTest(dispatcher) {
+        val auth = FakeAuth()
+        val vm = SignInViewModel(auth)
+        vm.openEmail()
+        vm.switchEmailMode()
+        vm.onEmailChange("new@gym.in")
+        vm.onPasswordChange("12345")
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(UiMessage.SignInFailed(SignInProblem.WEAK_PASSWORD), vm.state.value.passwordError)
+        assertTrue(auth.emailSignUps.isEmpty())
+
+        vm.onPasswordChange("123456")
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(listOf("new@gym.in" to "123456"), auth.emailSignUps)
+    }
+
+    @Test
+    fun serverRefusalsLandOnTheRightField() = runTest(dispatcher) {
+        val auth = FakeAuth()
+        val vm = SignInViewModel(auth)
+        vm.openEmail()
+        vm.onEmailChange("owner@gym.in")
+        vm.onPasswordChange("wrong-one")
+
+        auth.failEmail = SignInProblem.WRONG_PASSWORD
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(UiMessage.SignInFailed(SignInProblem.WRONG_PASSWORD), vm.state.value.passwordError)
+        assertFalse(vm.state.value.isBusy)
+
+        vm.switchEmailMode()
+        auth.failEmail = SignInProblem.EMAIL_TAKEN
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(UiMessage.SignInFailed(SignInProblem.EMAIL_TAKEN), vm.state.value.emailError)
+
+        auth.failEmail = SignInProblem.NO_CONNECTION
+        vm.submitEmail()
+        runCurrent()
+        assertEquals(UiMessage.SignInFailed(SignInProblem.NO_CONNECTION), vm.state.value.emailFormError)
+    }
+
+    @Test
+    fun switchingModesKeepsWhatsTypedAndClosingClearsErrors() {
+        val vm = SignInViewModel(FakeAuth())
+        vm.openEmail()
+        vm.onEmailChange("owner@gym.in")
+        vm.onPasswordChange("secret1")
+        vm.switchEmailMode()
+        assertEquals("owner@gym.in", vm.state.value.email)
+        assertEquals("secret1", vm.state.value.password)
+
+        vm.onEmailChange("bad")
+        vm.submitEmail()
+        vm.closeEmail()
+        assertFalse(vm.state.value.usingEmail)
+        assertNull(vm.state.value.emailError)
     }
 }

@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.harsh.gymmanager.domain.repository.AuthRepository
 import com.harsh.gymmanager.domain.repository.IdentityProvider
 import com.harsh.gymmanager.domain.repository.IdentityToken
+import com.harsh.gymmanager.domain.repository.SignInException
+import com.harsh.gymmanager.domain.repository.SignInProblem
 import com.harsh.gymmanager.domain.usecase.resultOf
 import com.harsh.gymmanager.presentation.UiMessage
 import com.harsh.gymmanager.presentation.toUiMessage
@@ -25,6 +27,12 @@ const val CODE_DIGITS = 6
 /** How long before another code can be asked for. */
 const val RESEND_WAIT_SECONDS = 30
 
+/** The server's shortest password; checked here first so a new account doesn't fail on it. */
+const val PASSWORD_MIN_LENGTH = 6
+
+/** Email sign-in either opens an account that exists or makes a new one. */
+enum class EmailMode { SIGN_IN, SIGN_UP }
+
 data class SignInUiState(
     /** False while typing the number; true once a code has been sent to it. */
     val awaitingCode: Boolean = false,
@@ -41,13 +49,22 @@ data class SignInUiState(
     /** Google or Apple while signing in with it. */
     val signingInWith: IdentityProvider? = null,
     val identityError: UiMessage? = null,
+    /** True while the email and password step is showing. */
+    val usingEmail: Boolean = false,
+    val emailMode: EmailMode = EmailMode.SIGN_IN,
+    val email: String = "",
+    val password: String = "",
+    val emailError: UiMessage? = null,
+    val passwordError: UiMessage? = null,
+    /** Anything else about the attempt, e.g. no connection, shown under the button. */
+    val emailFormError: UiMessage? = null,
 ) {
     val isPhoneComplete: Boolean get() = phone.length == PHONE_DIGITS
     val isCodeComplete: Boolean get() = code.length == CODE_DIGITS
 }
 
 /**
- * Signs in by phone (send a code, then type it in) or with Google or Apple. There's nothing to do on
+ * Signs in by phone (send a code, then type it in), with Google or Apple, or with an email and password. There's nothing to do on
  * success; the app notices the new session and moves on by itself.
  */
 class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
@@ -142,6 +159,63 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
                     }
                 }
         }
+    }
+
+    fun openEmail() = _state.update { it.copy(usingEmail = true, identityError = null, phoneError = null) }
+
+    /** Back to the first screen; what was typed stays for next time, the errors don't. */
+    fun closeEmail() = _state.update { it.copy(usingEmail = false, emailError = null, passwordError = null, emailFormError = null) }
+
+    fun onEmailChange(value: String) = _state.update { it.copy(email = value.trim(), emailError = null, emailFormError = null) }
+
+    fun onPasswordChange(value: String) = _state.update { it.copy(password = value, passwordError = null, emailFormError = null) }
+
+    /** Between signing in and making a new account, keeping what's typed. */
+    fun switchEmailMode() = _state.update {
+        val next = if (it.emailMode == EmailMode.SIGN_IN) EmailMode.SIGN_UP else EmailMode.SIGN_IN
+        it.copy(emailMode = next, emailError = null, passwordError = null, emailFormError = null)
+    }
+
+    fun submitEmail() {
+        val current = _state.value
+        if (current.isBusy) return
+        val emailError = if (!looksLikeEmail(current.email)) UiMessage.EnterEmail else null
+        val passwordError = when {
+            current.password.isEmpty() -> UiMessage.EnterPassword
+            current.emailMode == EmailMode.SIGN_UP && current.password.length < PASSWORD_MIN_LENGTH ->
+                UiMessage.SignInFailed(SignInProblem.WEAK_PASSWORD)
+            else -> null
+        }
+        if (emailError != null || passwordError != null) {
+            _state.update { it.copy(emailError = emailError, passwordError = passwordError) }
+            return
+        }
+        _state.update { it.copy(isBusy = true, emailError = null, passwordError = null, emailFormError = null) }
+        viewModelScope.launch {
+            resultOf {
+                when (current.emailMode) {
+                    EmailMode.SIGN_IN -> auth.signInWithEmail(current.email, current.password)
+                    EmailMode.SIGN_UP -> auth.signUpWithEmail(current.email, current.password)
+                }
+            }
+                // Stays busy on success: this screen is about to be replaced.
+                .onFailure { e ->
+                    val message = e.toUiMessage()
+                    val problem = (e as? SignInException)?.problem
+                    _state.update {
+                        when (problem) {
+                            SignInProblem.EMAIL_TAKEN, SignInProblem.INVALID_EMAIL -> it.copy(isBusy = false, emailError = message)
+                            SignInProblem.WRONG_PASSWORD, SignInProblem.WEAK_PASSWORD -> it.copy(isBusy = false, passwordError = message)
+                            else -> it.copy(isBusy = false, emailFormError = message)
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun looksLikeEmail(value: String): Boolean {
+        val at = value.indexOf('@')
+        return at > 0 && value.indexOf('.', at) > at + 1 && !value.endsWith('.') && value.none(Char::isWhitespace)
     }
 
     /** Back to the number, to fix a typo. */

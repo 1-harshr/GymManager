@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.harsh.gymmanager.ui.platform.SystemBackHandler
-import com.harsh.gymmanager.ui.screens.account.DeleteAccountScreen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,7 +47,6 @@ import com.harsh.gymmanager.domain.repository.GymRepository
 import com.harsh.gymmanager.presentation.onboarding.OnboardingStep
 import com.harsh.gymmanager.presentation.onboarding.OnboardingUiState
 import com.harsh.gymmanager.presentation.onboarding.OnboardingViewModel
-import com.harsh.gymmanager.ui.components.GhostButton
 import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.MyGymCard
 import com.harsh.gymmanager.ui.components.MyGymIconButton
@@ -66,20 +64,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Right after signing in to no gym: the owner sets one up, staff join with their owner's code.
- * [signedInAs] is the number they signed in with, so someone on the wrong account can sign out,
- * and anyone can delete the account they made.
+ * Signing out and deleting the account are in Settings.
  */
 @Composable
-fun OnboardingScreen(gyms: GymRepository, signedInAs: String, onSignOut: () -> Unit) {
+fun OnboardingScreen(gyms: GymRepository) {
     val vm = viewModel { OnboardingViewModel(gyms) }
     val state by vm.state.collectAsStateWithLifecycle()
-    var deletingAccount by remember { mutableStateOf(false) }
-    if (deletingAccount) {
-        SystemBackHandler(enabled = true) { deletingAccount = false }
-        // Without a gym there's no one to hand over to, so this never needs Staff.
-        DeleteAccountScreen(gyms, onBack = { deletingAccount = false }, onOpenStaff = {})
-        return
-    }
 
     AnimatedContent(
         targetState = state.step,
@@ -91,7 +81,7 @@ fun OnboardingScreen(gyms: GymRepository, signedInAs: String, onSignOut: () -> U
         },
     ) { step ->
         when (step) {
-            OnboardingStep.CHOOSE -> ChooseStep(vm, signedInAs, onSignOut, onDeleteAccount = { deletingAccount = true })
+            OnboardingStep.CHOOSE -> ChooseStep(onChoose = vm::choose)
             OnboardingStep.CREATE -> CreateStep(state, vm)
             OnboardingStep.JOIN -> JoinStep(state, vm)
         }
@@ -99,7 +89,7 @@ fun OnboardingScreen(gyms: GymRepository, signedInAs: String, onSignOut: () -> U
 }
 
 @Composable
-private fun ChooseStep(vm: OnboardingViewModel, signedInAs: String, onSignOut: () -> Unit, onDeleteAccount: () -> Unit) {
+internal fun ChooseStep(onChoose: (OnboardingStep) -> Unit) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     Column(Modifier.fillMaxSize()) {
@@ -118,24 +108,13 @@ private fun ChooseStep(vm: OnboardingViewModel, signedInAs: String, onSignOut: (
                     MyGymIcons.Dumbbell,
                     stringResource(Res.string.onboarding_owner_title),
                     stringResource(Res.string.onboarding_owner_body),
-                ) { vm.choose(OnboardingStep.CREATE) }
+                ) { onChoose(OnboardingStep.CREATE) }
                 ChoiceCard(
                     MyGymIcons.Users,
                     stringResource(Res.string.onboarding_staff_title),
                     stringResource(Res.string.onboarding_staff_body),
-                ) { vm.choose(OnboardingStep.JOIN) }
+                ) { onChoose(OnboardingStep.JOIN) }
             }
-        }
-        Column(
-            Modifier.fillMaxWidth().screenGutter().navigationBarsPadding().padding(vertical = MyGymSpace.md),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringResource(Res.string.account_signed_in_as, signedInAs), style = typography.caption, color = colors.inkMuted)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.onboarding_not_you), style = typography.body, color = colors.inkMuted)
-                GhostButton(stringResource(Res.string.sign_out), onSignOut)
-            }
-            GhostButton(stringResource(Res.string.delete_account), onDeleteAccount, color = colors.inkMuted)
         }
     }
 }

@@ -79,8 +79,7 @@ export function App() {
   if (session === null) return <SignIn />
   if (membership.isPending) return <Loading />
   if (membership.isError && !membership.data) return <Unreachable onRetry={() => membership.refetch()} />
-  const account = session.user.phone || session.user.email || ''
-  if (!membership.data) return <Onboarding account={account} />
+  if (!membership.data) return <Onboarding />
   return (
     <GymProvider
       value={{

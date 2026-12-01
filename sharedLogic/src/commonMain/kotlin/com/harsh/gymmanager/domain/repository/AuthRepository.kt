@@ -21,6 +21,18 @@ enum class SignInProblem {
     NO_CONNECTION,
     /** Google or Apple vouched for the person, but the sign-in didn't go through. */
     IDENTITY_REJECTED,
+    /** No account with that email and password: either can be wrong, the server doesn't say which. */
+    WRONG_PASSWORD,
+    /** Creating an account for an email that already has one. */
+    EMAIL_TAKEN,
+    /** Too short or too simple for the server. */
+    WEAK_PASSWORD,
+    /** Not an email address the server accepts. */
+    INVALID_EMAIL,
+    /** New accounts aren't being taken right now. */
+    SIGN_UP_CLOSED,
+    /** The account was made but the server wants the email confirmed first, so nobody's signed in. */
+    CONFIRM_EMAIL,
 }
 
 enum class IdentityProvider { GOOGLE, APPLE }
@@ -45,6 +57,12 @@ interface AuthRepository {
 
     /** Signs in as the person Google or Apple vouched for, creating the account the first time. */
     suspend fun signInWithIdentity(token: IdentityToken)
+
+    /** Signs in to an account made with [signUpWithEmail]. */
+    suspend fun signInWithEmail(email: String, password: String)
+
+    /** Makes an account with an email and password and signs in to it. */
+    suspend fun signUpWithEmail(email: String, password: String)
 
     suspend fun signOut()
 }

@@ -81,6 +81,8 @@ private fun UiMessage.text(): Text = when (this) {
     UiMessage.EnterPhone -> Text.Plain(Res.string.err_enter_phone)
     is UiMessage.PhoneTaken -> Text.Plain(Res.string.err_phone_taken, listOf(name))
     UiMessage.EnterCode -> Text.Plain(Res.string.err_enter_code)
+    UiMessage.EnterEmail -> Text.Plain(Res.string.err_enter_email)
+    UiMessage.EnterPassword -> Text.Plain(Res.string.err_enter_password)
     is UiMessage.SignInFailed -> Text.Plain(
         when (problem) {
             SignInProblem.WRONG_CODE -> Res.string.err_signin_wrong_code
@@ -89,6 +91,12 @@ private fun UiMessage.text(): Text = when (this) {
             SignInProblem.NO_CONNECTION -> Res.string.err_no_connection
             // Points to the mobile number only in builds whose sign-in screen offers it.
             SignInProblem.IDENTITY_REJECTED -> if (SignInConfig.PHONE) Res.string.err_signin_identity else Res.string.err_signin_identity_no_phone
+            SignInProblem.WRONG_PASSWORD -> Res.string.err_signin_wrong_password
+            SignInProblem.EMAIL_TAKEN -> Res.string.err_signin_email_taken
+            SignInProblem.WEAK_PASSWORD -> Res.string.err_signin_weak_password
+            SignInProblem.INVALID_EMAIL -> Res.string.err_enter_email
+            SignInProblem.SIGN_UP_CLOSED -> Res.string.err_signin_sign_up_closed
+            SignInProblem.CONFIRM_EMAIL -> Res.string.err_signin_confirm_email
         },
     )
     UiMessage.EnterYourName -> Text.Plain(Res.string.err_enter_your_name)

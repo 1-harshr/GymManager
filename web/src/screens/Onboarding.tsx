@@ -3,16 +3,18 @@ import { ArrowRight, ChevronLeft, Dumbbell, KeyRound } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { appPath } from '@/lib/location'
-import { formatPhone } from '@/lib/format'
 import { explain } from '@/data/errors'
 import { BrandMark } from '@/components/Brand'
 import { DeleteAccountPanel } from '@/screens/DeleteAccount'
-import { Button, Field, IconButton, LinkButton, TextInput, cx } from '@/components/ui'
+import { Button, Field, IconButton, TextInput, cx } from '@/components/ui'
 
 type Step = 'choose' | 'create' | 'join' | 'delete'
 
-/** Signed in but not part of a gym yet: set one up as its owner, or join one with an invite code. */
-export function Onboarding({ account }: { account: string }) {
+/**
+ * Signed in but not part of a gym yet: set one up as its owner, or join one with an invite code.
+ * Signing out and deleting the account are in Settings; deleting is also at /delete-account (the app-store link).
+ */
+export function Onboarding() {
   // /delete-account opens straight on deleting, for someone following the link from an app store.
   const [step, setStep] = useState<Step>(appPath() === '/delete-account' ? 'delete' : 'choose')
   return (
@@ -26,13 +28,6 @@ export function Onboarding({ account }: { account: string }) {
             <Choice icon={Dumbbell} title="I run a gym" body="Set it up and invite your staff. You’ll be its owner." onClick={() => setStep('create')} />
             <Choice icon={KeyRound} title="I work at a gym" body="Join with the code your owner sent you." onClick={() => setStep('join')} />
           </div>
-          <p className="mt-10 flex flex-wrap items-center gap-1 text-body text-muted">
-            Signed in as {formatPhone(account) || account}. Not you?
-            <LinkButton onClick={() => supabase.auth.signOut()}>Sign out</LinkButton>
-          </p>
-          <LinkButton className="mt-2" onClick={() => setStep('delete')}>
-            Delete account
-          </LinkButton>
         </div>
       ) : step === 'delete' ? (
         <div className="animate-rise">

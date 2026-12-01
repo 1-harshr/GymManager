@@ -58,7 +58,6 @@ import com.harsh.gymmanager.navigation.StaffRoute
 import com.harsh.gymmanager.navigation.DeleteAccountRoute
 import com.harsh.gymmanager.ui.screens.account.DeleteAccountScreen
 import com.harsh.gymmanager.ui.screens.staff.StaffScreen
-import com.harsh.gymmanager.ui.format.formatSignInPhone
 import com.harsh.gymmanager.ui.screens.onboarding.GymUnavailableScreen
 import com.harsh.gymmanager.ui.screens.onboarding.OnboardingScreen
 import com.harsh.gymmanager.ui.screens.signin.SignInScreen
@@ -282,11 +281,7 @@ fun App(
                                     val gymRepository = checkNotNull(gyms) { "Signing in needs a GymRepository" }
                                     when (membership) {
                                         null, MembershipState.Loading -> Unit
-                                        MembershipState.NoGym -> OnboardingScreen(
-                                            gymRepository,
-                                            signedInAs = formatSignInPhone(authState.phone ?: authState.email.orEmpty()),
-                                            onSignOut = signOut,
-                                        )
+                                        MembershipState.NoGym -> OnboardingScreen(gymRepository)
                                         MembershipState.Unavailable -> GymUnavailableScreen(
                                             onRetry = { scope.launch { gymRepository.refresh() } },
                                             onSignOut = signOut,
