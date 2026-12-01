@@ -6,6 +6,7 @@ import com.harsh.gymmanager.domain.digest.MorningDigestUseCase
 import com.harsh.gymmanager.domain.insights.ObserveInsightsUseCase
 import com.harsh.gymmanager.domain.insights.WriteBriefUseCase
 import com.harsh.gymmanager.domain.suggestions.SuggestionsUseCase
+import com.harsh.gymmanager.domain.repository.GymSync
 import com.harsh.gymmanager.domain.usecase.AttendanceUseCases
 import com.harsh.gymmanager.domain.usecase.InboxUseCases
 import com.harsh.gymmanager.domain.messaging.MessagingUseCases
@@ -44,6 +45,9 @@ interface AppDependencies {
     val suggestions: SuggestionsUseCase
     val whatsApp: WhatsAppMessaging
     val whatsAppScheduler: WhatsAppScheduler
+
+    /** Reads the gym's records from the server again, for pull to refresh; null when they live on the phone, as in demo mode. */
+    val sync: GymSync? get() = null
 }
 
 val LocalAppDependencies = staticCompositionLocalOf<AppDependencies> { error("AppDependencies not provided") }

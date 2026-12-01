@@ -3,6 +3,7 @@ package com.harsh.gymmanager.ui.screens.memberdetail
 import com.harsh.gymmanager.ui.isOwnerOrNoAccount
 import androidx.compose.ui.text.input.ImeAction
 import com.harsh.gymmanager.domain.suggestions.amountSuggestions
+import com.harsh.gymmanager.ui.components.GymRefreshBox
 import com.harsh.gymmanager.ui.components.LoadingMark
 import com.harsh.gymmanager.ui.components.rememberUsageStats
 import com.harsh.gymmanager.ui.components.AmountChips
@@ -171,140 +172,142 @@ fun MemberDetailScreen(
     val renewalDue = detail.status == MembershipStatus.EXPIRING_SOON || detail.status == MembershipStatus.EXPIRED
     val currentMembership = detail.memberships.firstOrNull { it.startDate <= today && it.endDate >= today }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = MyGymSpace.xxl),
-        verticalArrangement = Arrangement.spacedBy(MyGymSpace.md),
-    ) {
-        item {
-            PushedHeader(
-                member.name,
-                onBack,
-                subtitle = stringResource(Res.string.joined_on, member.joinedOn.formatFull()),
-                titleModifier = Modifier.sharedElement(SharedKeys.memberName(memberId)),
-            ) {
-                if (whatsAppNumber(member.phone) != null) {
-                    MyGymIconButton(MyGymIcons.MessageCircle, stringResource(Res.string.wa_message_member, member.name), onClick = { offerWhatsApp(MessageRequest.AnyFor(memberId)) }, iconSize = 20.dp)
+    GymRefreshBox(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = MyGymSpace.xxl),
+            verticalArrangement = Arrangement.spacedBy(MyGymSpace.md),
+        ) {
+            item {
+                PushedHeader(
+                    member.name,
+                    onBack,
+                    subtitle = stringResource(Res.string.joined_on, member.joinedOn.formatFull()),
+                    titleModifier = Modifier.sharedElement(SharedKeys.memberName(memberId)),
+                ) {
+                    if (whatsAppNumber(member.phone) != null) {
+                        MyGymIconButton(MyGymIcons.MessageCircle, stringResource(Res.string.wa_message_member, member.name), onClick = { offerWhatsApp(MessageRequest.AnyFor(memberId)) }, iconSize = 20.dp)
+                    }
+                    member.phone?.let { phone ->
+                        MyGymIconButton(MyGymIcons.Phone, stringResource(Res.string.call_person, member.name), onClick = { uriHandler.openUri("tel:$phone") }, iconSize = 20.dp)
+                    }
+                    MoreMenu(
+                        actions = listOfNotNull(
+                            MenuAction(stringResource(Res.string.edit_details), onClick = onEdit),
+                            when {
+                                !isOwner -> null
+                                member.isArchived -> MenuAction(stringResource(Res.string.restore_member), onClick = vm::restoreMember)
+                                else -> MenuAction(stringResource(Res.string.archive_member), onClick = vm::archiveMember)
+                            },
+                            if (isOwner) MenuAction(stringResource(Res.string.delete_permanently), destructive = true) { confirm = Confirm.DeleteMember } else null,
+                        ),
+                        contentDescription = stringResource(Res.string.more_for, member.name),
+                    )
                 }
-                member.phone?.let { phone ->
-                    MyGymIconButton(MyGymIcons.Phone, stringResource(Res.string.call_person, member.name), onClick = { uriHandler.openUri("tel:$phone") }, iconSize = 20.dp)
-                }
-                MoreMenu(
-                    actions = listOfNotNull(
-                        MenuAction(stringResource(Res.string.edit_details), onClick = onEdit),
-                        when {
-                            !isOwner -> null
-                            member.isArchived -> MenuAction(stringResource(Res.string.restore_member), onClick = vm::restoreMember)
-                            else -> MenuAction(stringResource(Res.string.archive_member), onClick = vm::archiveMember)
-                        },
-                        if (isOwner) MenuAction(stringResource(Res.string.delete_permanently), destructive = true) { confirm = Confirm.DeleteMember } else null,
-                    ),
-                    contentDescription = stringResource(Res.string.more_for, member.name),
-                )
             }
-        }
-        item {
-            MyGymCard(Modifier.screenGutter()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.lg)) {
-                    Avatar(member.name, member.photoPath, Modifier.sharedElement(SharedKeys.memberPhoto(memberId)), size = 72.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
-                        val runningPause = detail.memberships.firstNotNullOfOrNull { it.pauseOn(today)?.takeIf { p -> p.isRunning(today) } }
-                        if (member.isArchived) {
-                            Badge(stringResource(Res.string.archived), BadgeTone.Expired)
-                        } else if (runningPause != null) {
-                            Badge(stringResource(Res.string.paused_until, runningPause.resumesOn.formatDayMonth()), BadgeTone.Expiring)
+            item {
+                MyGymCard(Modifier.screenGutter()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.lg)) {
+                        Avatar(member.name, member.photoPath, Modifier.sharedElement(SharedKeys.memberPhoto(memberId)), size = 72.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
+                            val runningPause = detail.memberships.firstNotNullOfOrNull { it.pauseOn(today)?.takeIf { p -> p.isRunning(today) } }
+                            if (member.isArchived) {
+                                Badge(stringResource(Res.string.archived), BadgeTone.Expired)
+                            } else if (runningPause != null) {
+                                Badge(stringResource(Res.string.paused_until, runningPause.resumesOn.formatDayMonth()), BadgeTone.Expiring)
+                            } else {
+                                Badge(statusLabel(detail.status, detail.latestEndDate, today), detail.status.tone())
+                            }
+                            // The membership running today, so the profile says which plan they're on.
+                            currentMembership?.let { current ->
+                                Text(
+                                    current.planName + " · " + formatDateRange(current.startDate, current.endDate),
+                                    style = MyGymTheme.typography.bodyStrong,
+                                )
+                            }
+                            val endDate = detail.latestEndDate
+                            // With a renewal queued, when they're covered until; otherwise the plan line already says.
+                            if (currentMembership?.endDate != endDate) {
+                                Text(
+                                    when {
+                                        endDate == null -> stringResource(Res.string.no_membership_yet)
+                                        detail.status == MembershipStatus.EXPIRED -> stringResource(Res.string.ended_on_full, endDate.formatFull())
+                                        else -> stringResource(Res.string.ends_on_full, endDate.formatFull())
+                                    },
+                                    style = MyGymTheme.typography.body,
+                                )
+                            }
+                            if (detail.memberships.isNotEmpty()) {
+                                Text(
+                                    if (detail.totalDue > 0) stringResource(Res.string.amount_due, formatRupees(detail.totalDue)) else stringResource(Res.string.nothing_due),
+                                    style = MyGymTheme.typography.bodyStrong,
+                                    color = if (detail.totalDue > 0) MyGymTheme.colors.statusDue else MyGymTheme.colors.statusActive,
+                                )
+                            }
+                        }
+                    }
+                    val facts = listOfNotNull(
+                        member.phone?.let(::formatPhone),
+                        member.gender?.label(),
+                        member.dateOfBirth?.let { stringResource(Res.string.born_on, it.formatFull()) },
+                    )
+                    if (facts.isNotEmpty()) {
+                        Text(facts.joinToString(" · "), style = MyGymTheme.typography.caption, color = MyGymTheme.colors.inkMuted)
+                    }
+                    member.notes?.let { Text(it, style = MyGymTheme.typography.body) }
+                }
+            }
+            item {
+                // The main button is what this member needs next: a first membership, money owed, or a renewal.
+                Column(Modifier.screenGutter(), verticalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
+                    val sellLabel = if (detail.memberships.isEmpty()) stringResource(Res.string.sell_membership) else stringResource(Res.string.renew_membership)
+                    when {
+                        oldestOwing != null -> {
+                            MyGymButton(stringResource(Res.string.record_payment), { vm.openPaymentForm(oldestOwing.id) }, Modifier.fillMaxWidth())
+                            MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+                        }
+                        detail.memberships.isEmpty() || renewalDue -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth())
+                        else -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+                    }
+                    // Pausing the membership running today, or ending its pause, right where staff look first.
+                    val current = currentMembership
+                    if (canPause && current != null && !member.isArchived) {
+                        val pause = current.pauseOn(today)
+                        if (pause == null) {
+                            MyGymButton(stringResource(Res.string.pause_membership), { pausing = current }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary, icon = MyGymIcons.Pause)
                         } else {
-                            Badge(statusLabel(detail.status, detail.latestEndDate, today), detail.status.tone())
-                        }
-                        // The membership running today, so the profile says which plan they're on.
-                        currentMembership?.let { current ->
-                            Text(
-                                current.planName + " · " + formatDateRange(current.startDate, current.endDate),
-                                style = MyGymTheme.typography.bodyStrong,
+                            MyGymButton(
+                                stringResource(if (pause.isRunning(today)) Res.string.end_pause else Res.string.cancel_pause),
+                                { vm.resumeMembership(current.id) },
+                                Modifier.fillMaxWidth(),
+                                kind = ButtonKind.Secondary,
+                                icon = MyGymIcons.Play,
                             )
                         }
-                        val endDate = detail.latestEndDate
-                        // With a renewal queued, when they're covered until; otherwise the plan line already says.
-                        if (currentMembership?.endDate != endDate) {
-                            Text(
-                                when {
-                                    endDate == null -> stringResource(Res.string.no_membership_yet)
-                                    detail.status == MembershipStatus.EXPIRED -> stringResource(Res.string.ended_on_full, endDate.formatFull())
-                                    else -> stringResource(Res.string.ends_on_full, endDate.formatFull())
-                                },
-                                style = MyGymTheme.typography.body,
-                            )
-                        }
-                        if (detail.memberships.isNotEmpty()) {
-                            Text(
-                                if (detail.totalDue > 0) stringResource(Res.string.amount_due, formatRupees(detail.totalDue)) else stringResource(Res.string.nothing_due),
-                                style = MyGymTheme.typography.bodyStrong,
-                                color = if (detail.totalDue > 0) MyGymTheme.colors.statusDue else MyGymTheme.colors.statusActive,
-                            )
-                        }
-                    }
-                }
-                val facts = listOfNotNull(
-                    member.phone?.let(::formatPhone),
-                    member.gender?.label(),
-                    member.dateOfBirth?.let { stringResource(Res.string.born_on, it.formatFull()) },
-                )
-                if (facts.isNotEmpty()) {
-                    Text(facts.joinToString(" · "), style = MyGymTheme.typography.caption, color = MyGymTheme.colors.inkMuted)
-                }
-                member.notes?.let { Text(it, style = MyGymTheme.typography.body) }
-            }
-        }
-        item {
-            // The main button is what this member needs next: a first membership, money owed, or a renewal.
-            Column(Modifier.screenGutter(), verticalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
-                val sellLabel = if (detail.memberships.isEmpty()) stringResource(Res.string.sell_membership) else stringResource(Res.string.renew_membership)
-                when {
-                    oldestOwing != null -> {
-                        MyGymButton(stringResource(Res.string.record_payment), { vm.openPaymentForm(oldestOwing.id) }, Modifier.fillMaxWidth())
-                        MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
-                    }
-                    detail.memberships.isEmpty() || renewalDue -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth())
-                    else -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
-                }
-                // Pausing the membership running today, or ending its pause, right where staff look first.
-                val current = currentMembership
-                if (canPause && current != null && !member.isArchived) {
-                    val pause = current.pauseOn(today)
-                    if (pause == null) {
-                        MyGymButton(stringResource(Res.string.pause_membership), { pausing = current }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary, icon = MyGymIcons.Pause)
-                    } else {
-                        MyGymButton(
-                            stringResource(if (pause.isRunning(today)) Res.string.end_pause else Res.string.cancel_pause),
-                            { vm.resumeMembership(current.id) },
-                            Modifier.fillMaxWidth(),
-                            kind = ButtonKind.Secondary,
-                            icon = MyGymIcons.Play,
-                        )
                     }
                 }
             }
-        }
-        val attendance = state.attendance
-        if (attendance != null && !member.isArchived) {
-            item { AttendanceCard(attendance, today, onCheckIn = vm::checkIn, onUndo = vm::undoCheckIn, modifier = Modifier.screenGutter()) }
-        }
-        if (detail.memberships.isNotEmpty()) {
-            item { SectionHeader(stringResource(Res.string.history), Modifier.screenGutter().padding(top = MyGymSpace.md)) }
-            items(detail.memberships, key = { it.id }) { membership ->
-                MembershipCard(
-                    membership,
-                    today,
-                    // Only needed to pick which one when more than one membership is owed on.
-                    onRecordPayment = if (owingMemberships.size > 1) ({ vm.openPaymentForm(membership.id) }) else null,
-                    onDelete = if (isOwner) ({ confirm = Confirm.DeleteMembership(membership) }) else null,
-                    onPaymentClick = if (isOwner) ({ payment -> confirm = Confirm.DeletePayment(payment) }) else null,
-                    modifier = Modifier.screenGutter(),
-                    // Only a membership that hasn't ended yet, running or still to start.
-                    onPause = if (canPause && membership.endDate >= today) ({ pausing = membership }) else null,
-                    onResume = if (canPause) ({ vm.resumeMembership(membership.id) }) else null,
-                    current = membership.id == currentMembership?.id,
-                )
+            val attendance = state.attendance
+            if (attendance != null && !member.isArchived) {
+                item { AttendanceCard(attendance, today, onCheckIn = vm::checkIn, onUndo = vm::undoCheckIn, modifier = Modifier.screenGutter()) }
+            }
+            if (detail.memberships.isNotEmpty()) {
+                item { SectionHeader(stringResource(Res.string.history), Modifier.screenGutter().padding(top = MyGymSpace.md)) }
+                items(detail.memberships, key = { it.id }) { membership ->
+                    MembershipCard(
+                        membership,
+                        today,
+                        // Only needed to pick which one when more than one membership is owed on.
+                        onRecordPayment = if (owingMemberships.size > 1) ({ vm.openPaymentForm(membership.id) }) else null,
+                        onDelete = if (isOwner) ({ confirm = Confirm.DeleteMembership(membership) }) else null,
+                        onPaymentClick = if (isOwner) ({ payment -> confirm = Confirm.DeletePayment(payment) }) else null,
+                        modifier = Modifier.screenGutter(),
+                        // Only a membership that hasn't ended yet, running or still to start.
+                        onPause = if (canPause && membership.endDate >= today) ({ pausing = membership }) else null,
+                        onResume = if (canPause) ({ vm.resumeMembership(membership.id) }) else null,
+                        current = membership.id == currentMembership?.id,
+                    )
+                }
             }
         }
     }

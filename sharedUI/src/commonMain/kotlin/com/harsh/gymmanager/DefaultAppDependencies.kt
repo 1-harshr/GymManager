@@ -14,6 +14,7 @@ import com.harsh.gymmanager.data.repository.PaymentRepositoryImpl
 import com.harsh.gymmanager.data.repository.PlanRepositoryImpl
 import com.harsh.gymmanager.data.settings.DataStoreSettingsRepository
 import com.harsh.gymmanager.domain.repository.AttendanceRepository
+import com.harsh.gymmanager.domain.repository.GymSync
 import com.harsh.gymmanager.domain.repository.SettingsRepository
 import com.harsh.gymmanager.data.remote.RemoteGymData
 import com.harsh.gymmanager.domain.repository.MemberRepository
@@ -112,6 +113,7 @@ class DefaultAppDependencies(
     override val inbox by lazy {
         InboxUseCases(InboxRepositoryImpl(database.inboxDao()), memberRepository, membershipRepository, clock, timeZone)
     }
+    override val sync: GymSync? get() = remote?.sync
     override val suggestions by lazy { SuggestionsUseCase(remote?.usage ?: UsageRepositoryImpl(database.usageDao())) }
     override val whatsAppScheduler: WhatsAppScheduler by lazy { createWhatsAppScheduler { whatsApp } }
     override val whatsApp: WhatsAppMessaging by lazy {

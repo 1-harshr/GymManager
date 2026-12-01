@@ -29,6 +29,7 @@ import com.harsh.gymmanager.domain.usecase.Visit
 import com.harsh.gymmanager.presentation.attendance.AttendanceViewModel
 import com.harsh.gymmanager.presentation.formatRupees
 import com.harsh.gymmanager.ui.LocalSnackbar
+import com.harsh.gymmanager.ui.components.GymRefreshBox
 import com.harsh.gymmanager.ui.components.LoadingMark
 import com.harsh.gymmanager.ui.components.Avatar
 import com.harsh.gymmanager.ui.components.Badge
@@ -78,44 +79,47 @@ fun AttendanceScreen(
         onPauseOrDispose { }
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = MyGymSpace.xxl),
-        verticalArrangement = Arrangement.spacedBy(MyGymSpace.md),
-    ) {
-        item { PushedHeader(stringResource(Res.string.here_today), onBack, subtitle = today.formatWeekday()) }
-        item { SearchBar(state.query, vm::onQueryChange, Modifier.screenGutter(), placeholder = stringResource(Res.string.check_in_search)) }
-        if (state.query.isNotBlank()) {
-            if (state.matches.isEmpty()) {
+    // Pull down for check-ins made on other phones.
+    GymRefreshBox(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = MyGymSpace.xxl),
+            verticalArrangement = Arrangement.spacedBy(MyGymSpace.md),
+        ) {
+            item { PushedHeader(stringResource(Res.string.here_today), onBack, subtitle = today.formatWeekday()) }
+            item { SearchBar(state.query, vm::onQueryChange, Modifier.screenGutter(), placeholder = stringResource(Res.string.check_in_search)) }
+            if (state.query.isNotBlank()) {
+                if (state.matches.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(Res.string.no_match_title, state.query.trim()),
+                            Modifier.screenGutter(),
+                            style = MyGymTheme.typography.body,
+                            color = MyGymTheme.colors.inkMuted,
+                        )
+                    }
+                }
+                items(state.matches, key = { "match-${it.memberId}" }) { member ->
+                    MatchRow(member, isIn = member.memberId in state.checkedIn, onCheckIn = { vm.checkIn(member) }, modifier = Modifier.screenGutter())
+                }
+                return@LazyColumn
+            }
+            if (state.goneQuiet > 0) item { GoneQuietTile(state.goneQuiet, onOpenGoneQuiet, Modifier.screenGutter()) }
+            if (state.isLoading) item { LoadingMark(Modifier.fillParentMaxHeight(0.5f)) }
+            if (!state.isLoading && state.visits.isEmpty()) {
+                item { EmptyState(MyGymIcons.UserCheck, stringResource(Res.string.attendance_empty_title), stringResource(Res.string.attendance_empty_body)) }
+            }
+            if (state.visits.isNotEmpty()) {
                 item {
-                    Text(
-                        stringResource(Res.string.no_match_title, state.query.trim()),
-                        Modifier.screenGutter(),
-                        style = MyGymTheme.typography.body,
-                        color = MyGymTheme.colors.inkMuted,
+                    SectionHeader(
+                        pluralStringResource(Res.plurals.checked_in_count, state.visits.size, state.visits.size),
+                        Modifier.screenGutter().padding(top = MyGymSpace.sm),
                     )
                 }
             }
-            items(state.matches, key = { "match-${it.memberId}" }) { member ->
-                MatchRow(member, isIn = member.memberId in state.checkedIn, onCheckIn = { vm.checkIn(member) }, modifier = Modifier.screenGutter())
+            items(state.visits, key = { it.checkIn.id }) { visit ->
+                VisitRow(visit, onClick = { onOpenMember(visit.member.memberId) }, onUndo = { vm.undo(visit) }, modifier = Modifier.screenGutter())
             }
-            return@LazyColumn
-        }
-        if (state.goneQuiet > 0) item { GoneQuietTile(state.goneQuiet, onOpenGoneQuiet, Modifier.screenGutter()) }
-        if (state.isLoading) item { LoadingMark(Modifier.fillParentMaxHeight(0.5f)) }
-        if (!state.isLoading && state.visits.isEmpty()) {
-            item { EmptyState(MyGymIcons.UserCheck, stringResource(Res.string.attendance_empty_title), stringResource(Res.string.attendance_empty_body)) }
-        }
-        if (state.visits.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    pluralStringResource(Res.plurals.checked_in_count, state.visits.size, state.visits.size),
-                    Modifier.screenGutter().padding(top = MyGymSpace.sm),
-                )
-            }
-        }
-        items(state.visits, key = { it.checkIn.id }) { visit ->
-            VisitRow(visit, onClick = { onOpenMember(visit.member.memberId) }, onUndo = { vm.undo(visit) }, modifier = Modifier.screenGutter())
         }
     }
 
