@@ -16,6 +16,7 @@ import com.harsh.gymmanager.domain.usecase.MemberUseCases
 import com.harsh.gymmanager.domain.usecase.MembershipUseCases
 import com.harsh.gymmanager.domain.usecase.ObserveDashboardUseCase
 import com.harsh.gymmanager.domain.usecase.ObserveMemberDetailUseCase
+import com.harsh.gymmanager.domain.usecase.ObservePlanMembersUseCase
 import com.harsh.gymmanager.domain.usecase.PaymentUseCases
 import com.harsh.gymmanager.domain.usecase.PlanUseCases
 import com.harsh.gymmanager.presentation.dashboard.DashboardViewModel
@@ -26,6 +27,7 @@ import com.harsh.gymmanager.presentation.memberedit.MemberEditViewModel
 import com.harsh.gymmanager.presentation.members.MembersViewModel
 import com.harsh.gymmanager.presentation.planedit.PlanEditEvent
 import com.harsh.gymmanager.presentation.planedit.PlanEditViewModel
+import com.harsh.gymmanager.presentation.planedit.PlanMembersViewModel
 import com.harsh.gymmanager.presentation.sellmembership.SellMembershipEvent
 import com.harsh.gymmanager.presentation.sellmembership.SellMembershipViewModel
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,7 @@ class ViewModelTest {
     private lateinit var payments: PaymentUseCases
     private lateinit var memberDetail: ObserveMemberDetailUseCase
     private lateinit var dashboard: ObserveDashboardUseCase
+    private lateinit var planMembers: ObservePlanMembersUseCase
 
     @BeforeTest
     fun setUp() {
@@ -77,6 +80,7 @@ class ViewModelTest {
         payments = PaymentUseCases(paymentRepo, clock, tz)
         memberDetail = ObserveMemberDetailUseCase(memberRepo, membershipRepo, clock, tz)
         dashboard = ObserveDashboardUseCase(memberRepo, paymentRepo, clock, tz)
+        planMembers = ObservePlanMembersUseCase(memberRepo, membershipRepo, clock, tz)
     }
 
     @AfterTest
@@ -118,7 +122,7 @@ class ViewModelTest {
 
     @Test
     fun planEditValidatesFields() = runTest {
-        val vm = PlanEditViewModel(null, plans)
+        val vm = PlanEditViewModel(null, plans, planMembers)
         vm.onDurationChange("0")
         vm.onPriceChange("abc")
         vm.save()
@@ -134,6 +138,25 @@ class ViewModelTest {
         vm.save()
         assertIs<PlanEditEvent.Saved>(vm.events.first())
         assertEquals(4000, plans.observePlans().first().single().defaultPrice)
+    }
+
+    @Test
+    fun planEditCountsTheActiveMembersAndPlanMembersListsThem() = runTest {
+        val planId = plans.addPlan("Monthly", 1, DurationUnit.MONTHS, 1000).getOrThrow()
+        val plan = plans.getPlan(planId)!!
+        val ravi = members.addMember("Ravi").getOrThrow()
+        val asha = members.addMember("Asha").getOrThrow()
+        memberships.sellMembership(ravi, plan).getOrThrow()
+        memberships.sellMembership(asha, plan).getOrThrow()
+
+        val vm = PlanEditViewModel(planId, plans, planMembers)
+        assertEquals(2, vm.state.first { it.activeMembers != null }.activeMembers)
+        assertNull(PlanEditViewModel(null, plans, planMembers).state.value.activeMembers)
+
+        val list = PlanMembersViewModel(planId, plans, planMembers)
+        val loaded = list.state.first { !it.isLoading }
+        assertEquals("Monthly", loaded.planName)
+        assertEquals(listOf("Asha", "Ravi"), loaded.items.map { it.member.name })
     }
 
     @Test

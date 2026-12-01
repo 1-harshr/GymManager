@@ -36,6 +36,7 @@ import com.harsh.gymmanager.domain.usecase.MemberUseCases
 import com.harsh.gymmanager.domain.usecase.MembershipUseCases
 import com.harsh.gymmanager.domain.usecase.ObserveDashboardUseCase
 import com.harsh.gymmanager.domain.usecase.ObserveMemberDetailUseCase
+import com.harsh.gymmanager.domain.usecase.ObservePlanMembersUseCase
 import com.harsh.gymmanager.domain.usecase.PaymentUseCases
 import com.harsh.gymmanager.domain.usecase.PlanUseCases
 import com.harsh.gymmanager.domain.usecase.SettingsUseCases
@@ -93,6 +94,9 @@ class DefaultAppDependencies(
     }
     override val observeMemberDetail by lazy {
         ObserveMemberDetailUseCase(memberRepository, membershipRepository, clock, timeZone)
+    }
+    override val observePlanMembers by lazy {
+        ObservePlanMembersUseCase(memberRepository, membershipRepository, clock, timeZone)
     }
     override val bulkRenew by lazy { BulkRenewUseCase(memberRepository, membershipRepository, clock, timeZone) }
     override val importMembers by lazy { ImportMembersUseCase(memberRepository, planRepository, clock, timeZone) }

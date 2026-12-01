@@ -868,4 +868,11 @@
         <item quantity="one">%2$d में से %1$d कार्ड चालू</item>
         <item quantity="other">%2$d में से %1$d कार्ड चालू</item>
     </plurals>
+    <plurals name="plan_active_members">
+        <item quantity="one">%1$d सक्रिय सदस्य</item>
+        <item quantity="other">%1$d सक्रिय सदस्य</item>
+    </plurals>
+    <string name="plan_no_active_members">कोई सक्रिय सदस्य नहीं</string>
+    <string name="plan_active_members_title">सक्रिय सदस्य</string>
+    <string name="plan_active_members_empty_body">इस प्लान पर जिन सदस्यों की सदस्यता चालू है या आगे शुरू होगी, वे यहाँ दिखेंगे।</string>
 </resources>

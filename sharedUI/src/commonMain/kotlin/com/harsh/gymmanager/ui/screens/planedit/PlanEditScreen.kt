@@ -8,7 +8,12 @@ import com.harsh.gymmanager.ui.components.SuggestionChips
 import com.harsh.gymmanager.ui.components.WarningNote
 import com.harsh.gymmanager.ui.components.rememberDiscardGuard
 import gymmanager.sharedui.generated.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.harsh.gymmanager.ui.components.MyGymCard
+import com.harsh.gymmanager.ui.icons.MyGymIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,9 +52,9 @@ import com.harsh.gymmanager.ui.theme.screenGutter
 
 /** Adds a plan when [planId] is null. */
 @Composable
-fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
+fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit, onOpenActiveMembers: (String) -> Unit) {
     val deps = LocalAppDependencies.current
-    val vm = viewModel(key = "plan-edit-$planId") { PlanEditViewModel(planId, deps.planUseCases) }
+    val vm = viewModel(key = "plan-edit-$planId") { PlanEditViewModel(planId, deps.planUseCases, deps.observePlanMembers) }
     val state by vm.state.collectAsStateWithLifecycle()
     val back = rememberDiscardGuard(state.hasChanges, onBack)
 
@@ -69,6 +74,7 @@ fun PlanEditScreen(planId: String?, onBack: () -> Unit, onSaved: () -> Unit) {
         onDurationUnitChange = vm::onDurationUnitChange,
         onPriceChange = vm::onPriceChange,
         onSave = vm::save,
+        onOpenActiveMembers = { planId?.let(onOpenActiveMembers) },
     )
 }
 
@@ -82,6 +88,7 @@ internal fun PlanEditContent(
     onDurationUnitChange: (DurationUnit) -> Unit,
     onPriceChange: (String) -> Unit,
     onSave: () -> Unit,
+    onOpenActiveMembers: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().imePadding()) {
         PushedHeader(if (state.isEditing) stringResource(Res.string.edit_plan) else stringResource(Res.string.new_plan), onBack)
@@ -120,6 +127,8 @@ internal fun PlanEditContent(
                 error = state.priceError?.asString(), prefix = "₹", keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
             )
             if (state.isEditing) {
+                // Nothing until counted, so it never shows a number that's about to change.
+                state.activeMembers?.let { ActiveMembersRow(it, onOpenActiveMembers) }
                 WarningNote(stringResource(Res.string.plan_edit_note))
             }
         }
@@ -139,5 +148,22 @@ internal fun PlanEditContent(
             Modifier.fillMaxWidth().screenGutter().navigationBarsPadding().padding(vertical = MyGymSpace.md),
             enabled = !state.isSaving && !state.isLoading,
         )
+    }
+}
+
+/** "12 active members ›", opening who they are; "No active members" can't be tapped. */
+@Composable
+private fun ActiveMembersRow(count: Int, onClick: () -> Unit) {
+    val colors = MyGymTheme.colors
+    MyGymCard(onClick = if (count > 0) onClick else null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
+            Icon(MyGymIcons.Users, contentDescription = null, tint = colors.inkMuted, modifier = Modifier.size(20.dp))
+            if (count > 0) {
+                Text(pluralStringResource(Res.plurals.plan_active_members, count, count), Modifier.weight(1f), style = MyGymTheme.typography.bodyStrong)
+                Icon(MyGymIcons.ChevronRight, contentDescription = null, tint = colors.inkMuted, modifier = Modifier.size(20.dp))
+            } else {
+                Text(stringResource(Res.string.plan_no_active_members), Modifier.weight(1f), style = MyGymTheme.typography.body, color = colors.inkMuted)
+            }
+        }
     }
 }

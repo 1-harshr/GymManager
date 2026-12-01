@@ -69,6 +69,7 @@ fun MyGymCard(
 /**
  * One member in a list: photo, name, one secondary line and their badges. In select mode a
  * ticked row turns `accent-soft` with a check in place of the photo; [onLongClick] starts selecting.
+ * [secondary] replaces the usual phone and end date line.
  */
 @Composable
 fun MemberRow(
@@ -78,9 +79,10 @@ fun MemberRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    secondary: String? = null,
 ) {
     val colors = MyGymTheme.colors
-    val secondary = listOfNotNull(
+    val secondaryLine = secondary ?: listOfNotNull(
         member.phone?.let(::formatPhone),
         member.latestEndDate?.let { if (it >= today) stringResource(Res.string.ends_on, it.formatDayMonth()) else stringResource(Res.string.ended_on, it.formatDayMonth()) },
     ).joinToString(" · ").ifEmpty { stringResource(Res.string.no_membership_yet) }
@@ -101,7 +103,7 @@ fun MemberRow(
             if (selected) SelectedMark() else Avatar(member.name, member.photoPath, Modifier.sharedElement(SharedKeys.memberPhoto(member.memberId)))
             Column(Modifier.weight(1f)) {
                 Text(member.name, Modifier.sharedElement(SharedKeys.memberName(member.memberId)), style = MyGymTheme.typography.title, color = if (selected) colors.onAccentSoft else colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(secondary, style = MyGymTheme.typography.caption, color = if (selected) colors.onAccentSoft else colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(secondaryLine, style = MyGymTheme.typography.caption, color = if (selected) colors.onAccentSoft else colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
                 if (member.isArchived) {
