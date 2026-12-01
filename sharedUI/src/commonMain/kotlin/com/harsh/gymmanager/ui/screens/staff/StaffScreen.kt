@@ -35,6 +35,7 @@ import com.harsh.gymmanager.domain.repository.GymRepository
 import com.harsh.gymmanager.presentation.staff.StaffViewModel
 import com.harsh.gymmanager.ui.LocalGym
 import com.harsh.gymmanager.ui.LocalSnackbar
+import com.harsh.gymmanager.ui.components.RefreshBox
 import com.harsh.gymmanager.ui.components.LoadingMark
 import com.harsh.gymmanager.ui.components.Avatar
 import com.harsh.gymmanager.ui.components.Badge
@@ -77,56 +78,59 @@ fun StaffScreen(gyms: GymRepository, onBack: () -> Unit) {
 
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it.resolve()) } }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        PushedHeader(stringResource(Res.string.staff_title), onBack, subtitle = stringResource(Res.string.staff_subtitle, gymName))
-        Column(
-            Modifier.screenGutter().navigationBarsPadding().padding(bottom = MyGymSpace.xxl),
-            verticalArrangement = Arrangement.spacedBy(MyGymSpace.md),
-        ) {
-            if (state.isOwner) {
-                MyGymButton(
-                    stringResource(Res.string.invite_staff),
-                    { vm.invite() },
-                    Modifier.fillMaxWidth(),
-                    enabled = !state.isBusy,
-                    icon = MyGymIcons.Plus,
-                )
-            }
-
-            if (state.isLoading && state.loadError == null) LoadingMark(Modifier.padding(vertical = MyGymSpace.xxl))
-
-            state.loadError?.let { error ->
-                MyGymCard {
-                    Text(stringResource(Res.string.staff_load_failed), style = MyGymTheme.typography.bodyStrong)
-                    Text(error.asString(), style = MyGymTheme.typography.body, color = MyGymTheme.colors.inkMuted)
-                    MyGymButton(stringResource(Res.string.try_again), vm::load, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+    // Pull down for people who joined or left on other phones.
+    RefreshBox(state.isRefreshing, vm::refresh, Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            PushedHeader(stringResource(Res.string.staff_title), onBack, subtitle = stringResource(Res.string.staff_subtitle, gymName))
+            Column(
+                Modifier.screenGutter().navigationBarsPadding().padding(bottom = MyGymSpace.xxl),
+                verticalArrangement = Arrangement.spacedBy(MyGymSpace.md),
+            ) {
+                if (state.isOwner) {
+                    MyGymButton(
+                        stringResource(Res.string.invite_staff),
+                        { vm.invite() },
+                        Modifier.fillMaxWidth(),
+                        enabled = !state.isBusy,
+                        icon = MyGymIcons.Plus,
+                    )
                 }
-            }
 
-            if (state.staff.isNotEmpty()) {
-                MyGymCard {
-                    state.staff.forEach { person ->
-                        // The owner can act on anyone but themselves.
-                        val canAct = state.isOwner && !person.isYou
-                        StaffRow(person, onClick = if (canAct) ({ acting = person }) else null)
+                if (state.isLoading && state.loadError == null) LoadingMark(Modifier.padding(vertical = MyGymSpace.xxl))
+
+                state.loadError?.let { error ->
+                    MyGymCard {
+                        Text(stringResource(Res.string.staff_load_failed), style = MyGymTheme.typography.bodyStrong)
+                        Text(error.asString(), style = MyGymTheme.typography.body, color = MyGymTheme.colors.inkMuted)
+                        MyGymButton(stringResource(Res.string.try_again), vm::load, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
                     }
                 }
-            }
 
-            if (state.isOwner && state.invites.isNotEmpty()) {
-                SectionHeader(stringResource(Res.string.pending_invites), Modifier.padding(top = MyGymSpace.md))
-                MyGymCard {
-                    state.invites.forEach { invite -> InviteRow(invite, onCancel = { vm.cancelInvite(invite.code) }) }
+                if (state.staff.isNotEmpty()) {
+                    MyGymCard {
+                        state.staff.forEach { person ->
+                            // The owner can act on anyone but themselves.
+                            val canAct = state.isOwner && !person.isYou
+                            StaffRow(person, onClick = if (canAct) ({ acting = person }) else null)
+                        }
+                    }
                 }
-            }
 
-            if (!state.isOwner && !state.isLoading && state.loadError == null) {
-                MyGymButton(
-                    stringResource(Res.string.leave_gym),
-                    { leaving = true },
-                    Modifier.fillMaxWidth().padding(top = MyGymSpace.lg),
-                    kind = ButtonKind.Danger,
-                )
+                if (state.isOwner && state.invites.isNotEmpty()) {
+                    SectionHeader(stringResource(Res.string.pending_invites), Modifier.padding(top = MyGymSpace.md))
+                    MyGymCard {
+                        state.invites.forEach { invite -> InviteRow(invite, onCancel = { vm.cancelInvite(invite.code) }) }
+                    }
+                }
+
+                if (!state.isOwner && !state.isLoading && state.loadError == null) {
+                    MyGymButton(
+                        stringResource(Res.string.leave_gym),
+                        { leaving = true },
+                        Modifier.fillMaxWidth().padding(top = MyGymSpace.lg),
+                        kind = ButtonKind.Danger,
+                    )
+                }
             }
         }
     }

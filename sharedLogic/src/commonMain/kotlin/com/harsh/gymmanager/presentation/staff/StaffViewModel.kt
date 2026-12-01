@@ -31,6 +31,8 @@ data class StaffUiState(
     val newInvite: StaffInvite? = null,
     /** Couldn't load the list. */
     val loadError: UiMessage? = null,
+    /** A pull to refresh is reading the list again; what was there stays showing. */
+    val isRefreshing: Boolean = false,
 )
 
 /** Who works at the gym. The owner invites people, changes roles and removes people; staff can leave. */
@@ -47,17 +49,41 @@ class StaffViewModel(private val gyms: GymRepository) : ViewModel() {
     }
 
     fun load() {
-        val isOwner = (gyms.membership.value as? MembershipState.Member)?.membership?.isOwner == true
+        val isOwner = isOwner()
         _state.update { it.copy(isLoading = true, isOwner = isOwner, loadError = null) }
         viewModelScope.launch {
-            resultOf {
-                val staff = gyms.staff()
-                val invites = if (isOwner) gyms.pendingInvites() else emptyList()
-                staff to invites
-            }
+            resultOf { fetch(isOwner) }
                 .onSuccess { (staff, invites) -> _state.update { it.copy(isLoading = false, staff = staff, invites = invites) } }
                 .onFailure { e -> _state.update { it.copy(isLoading = false, loadError = e.toUiMessage()) } }
         }
+    }
+
+    /**
+     * Pull to refresh: reads the list again while the old one stays showing. A failure is said once
+     * and leaves the list as it was.
+     */
+    fun refresh() {
+        if (_state.value.isRefreshing || _state.value.isLoading) return
+        val isOwner = isOwner()
+        _state.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            resultOf { fetch(isOwner) }
+                .onSuccess { (staff, invites) ->
+                    _state.update { it.copy(isRefreshing = false, isOwner = isOwner, staff = staff, invites = invites, loadError = null) }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(isRefreshing = false) }
+                    messageChannel.send(e.toUiMessage())
+                }
+        }
+    }
+
+    private fun isOwner() = (gyms.membership.value as? MembershipState.Member)?.membership?.isOwner == true
+
+    private suspend fun fetch(isOwner: Boolean): Pair<List<StaffMember>, List<StaffInvite>> {
+        val staff = gyms.staff()
+        val invites = if (isOwner) gyms.pendingInvites() else emptyList()
+        return staff to invites
     }
 
     fun invite(role: StaffRole = StaffRole.STAFF) = act {

@@ -5,6 +5,8 @@ import com.harsh.gymmanager.domain.repository.AttendanceRepository
 import com.harsh.gymmanager.domain.repository.AuthRepository
 import com.harsh.gymmanager.domain.repository.SettingsRepository
 import com.harsh.gymmanager.domain.repository.GymRepository
+import com.harsh.gymmanager.domain.repository.GymSync
+import com.harsh.gymmanager.domain.NoConnectionException
 import com.harsh.gymmanager.domain.repository.MemberRepository
 import com.harsh.gymmanager.domain.repository.MembershipRepository
 import com.harsh.gymmanager.domain.repository.PaymentRepository
@@ -66,6 +68,11 @@ class SupabaseBackend(
         payments = SupabasePaymentRepository(client, refresher, gate),
         attendance = SupabaseAttendanceRepository(client, refresher, gate),
         usage = SupabaseUsageRepository(client),
+        // Pull to refresh: the person's place in their gym and everything the screens show, read again.
+        sync = GymSync {
+            gyms.refresh()
+            withTimeoutOrNull(SYNC_TIMEOUT) { refresher.reload() } ?: throw NoConnectionException()
+        },
     )
 
     init {
@@ -96,6 +103,11 @@ class SupabaseBackend(
         gyms.refresh()
         refresher.changed()
     }
+
+    private companion object {
+        /** How long a pull to refresh waits for the server before saying it can't be reached. */
+        val SYNC_TIMEOUT = 30.seconds
+    }
 }
 
 /** The repositories that live online; everything else (alerts, the WhatsApp outbox) stays on the phone. */
@@ -106,6 +118,8 @@ class RemoteGymData(
     val payments: PaymentRepository,
     val attendance: AttendanceRepository,
     val usage: UsageRepository,
+    /** Reads it all from the server again and waits for it, for a pull to refresh. */
+    val sync: GymSync,
 )
 
 private fun createGymSupabaseClient(environment: SupabaseEnvironment): SupabaseClient {
