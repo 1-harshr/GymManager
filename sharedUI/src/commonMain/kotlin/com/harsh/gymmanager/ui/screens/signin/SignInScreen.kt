@@ -1,5 +1,10 @@
 package com.harsh.gymmanager.ui.screens.signin
 
+import com.harsh.gymmanager.ui.platform.SystemBackHandler
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.harsh.gymmanager.ui.components.MyGymTextField
+import com.harsh.gymmanager.presentation.signin.PASSWORD_MIN_LENGTH
+import com.harsh.gymmanager.presentation.signin.EmailMode
 import androidx.compose.ui.platform.LocalUriHandler
 import com.harsh.gymmanager.ui.PRIVACY_URL
 import com.harsh.gymmanager.ui.WEB_APP_URL
@@ -130,23 +135,32 @@ fun SignInScreen(auth: AuthRepository) {
     val demoMode = LocalDemoMode.current
     var askingDemo by remember { mutableStateOf(false) }
 
+    val step = when {
+        state.awaitingCode -> SignInStep.Code
+        state.usingEmail -> SignInStep.Email
+        else -> SignInStep.Start
+    }
+    SystemBackHandler(enabled = step == SignInStep.Email, onBack = vm::closeEmail)
     AnimatedContent(
-        targetState = state.awaitingCode,
+        targetState = step,
         modifier = Modifier.fillMaxSize().imePadding(),
         transitionSpec = {
-            val forward = targetState
+            val forward = targetState != SignInStep.Start
             (slideInHorizontally(MyGymMotion.push()) { if (forward) it else -it / 3 } + fadeIn(MyGymMotion.push())) togetherWith
                 (slideOutHorizontally(MyGymMotion.push()) { if (forward) -it / 3 else it } + fadeOut(MyGymMotion.push()))
         },
-    ) { awaitingCode ->
-        if (awaitingCode) {
-            CodeStep(state, vm)
-        } else {
-            PhoneStep(state, vm, onTryDemo = demoMode?.let { { askingDemo = true } })
+    ) { shown ->
+        when (shown) {
+            SignInStep.Code -> CodeStep(state, vm)
+            SignInStep.Email -> EmailStep(state, vm)
+            SignInStep.Start -> PhoneStep(state, vm, onTryDemo = demoMode?.let { { askingDemo = true } })
         }
     }
     if (askingDemo && demoMode != null) DemoStartSheet(demoMode, onDismiss = { askingDemo = false })
 }
+
+/** The first screen, then a pushed step for the texted code or for an email and password. */
+private enum class SignInStep { Start, Code, Email }
 
 @Composable
 private fun PhoneStep(state: SignInUiState, vm: SignInViewModel, onTryDemo: (() -> Unit)?) {
@@ -167,10 +181,11 @@ private fun PhoneStep(state: SignInUiState, vm: SignInViewModel, onTryDemo: (() 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.fillMaxWidth()) {
-                if (identity.providers.isNotEmpty()) {
-                    IdentityButtons(identity, state, vm)
-                    if (offersPhone) OrPhone()
-                }
+                if (identity.providers.isNotEmpty()) IdentityButtons(identity, state, vm)
+                // Email works everywhere, also for anyone without a Google account (and for store reviewers).
+                if (identity.providers.isNotEmpty()) Spacer(Modifier.height(MyGymSpace.sm))
+                EmailButton(onClick = vm::openEmail, enabled = !state.isBusy)
+                if (offersPhone) OrPhone()
                 if (offersPhone) {
                     PhoneEntry(state, vm)
                     Spacer(Modifier.height(MyGymSpace.lg))
@@ -381,6 +396,26 @@ private fun GoogleButton(onClick: () -> Unit, enabled: Boolean) {
     }
 }
 
+/** "Continue with email", drawn like the Google button so the two read as equal choices. */
+@Composable
+private fun EmailButton(onClick: () -> Unit, enabled: Boolean) {
+    val colors = MyGymTheme.colors
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = MyGymRadius.pillShape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.line),
+    ) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(MyGymIcons.Mail, contentDescription = null, Modifier.size(20.dp), tint = colors.ink)
+            Spacer(Modifier.width(MyGymSpace.md))
+            Text(stringResource(Res.string.signin_email), style = MyGymTheme.typography.bodyStrong, color = colors.ink)
+        }
+    }
+}
+
 /** "—— or use your mobile number ——" between the providers and the number. */
 @Composable
 private fun OrPhone() {
@@ -463,6 +498,95 @@ private fun CodeStep(state: SignInUiState, vm: SignInViewModel) {
             Modifier.fillMaxWidth().screenGutter().navigationBarsPadding().padding(vertical = MyGymSpace.md),
             enabled = state.isCodeComplete && !state.isBusy,
         )
+    }
+}
+
+/**
+ * Email and password, to sign in or to make an account; the link under the fields switches between the
+ * two and keeps what's typed. Laid out like the code step: a clay band with back, then the sheet.
+ */
+@Composable
+private fun EmailStep(state: SignInUiState, vm: SignInViewModel) {
+    val colors = MyGymTheme.colors
+    val typography = MyGymTheme.typography
+    val signingUp = state.emailMode == EmailMode.SIGN_UP
+    Column(Modifier.fillMaxSize().background(colors.surface)) {
+        Row(Modifier.fillMaxWidth().background(BrandClay).statusBarsPadding().padding(horizontal = MyGymSpace.gutter, vertical = MyGymSpace.md)) {
+            MyGymIconButton(
+                MyGymIcons.ChevronLeft,
+                stringResource(Res.string.back),
+                vm::closeEmail,
+                container = Color.White.copy(alpha = 0.16f),
+                content = Color.White,
+            )
+        }
+        Column(
+            Modifier.weight(1f).background(BrandClay).background(colors.surface, MyGymRadius.sheetShape)
+                .verticalScroll(rememberScrollState()).screenGutter()
+                .padding(top = MyGymSpace.xl, bottom = MyGymSpace.lg),
+            verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
+                Text(stringResource(if (signingUp) Res.string.signin_email_new_title else Res.string.signin_email_title), style = typography.headline)
+                Text(
+                    stringResource(if (signingUp) Res.string.signin_email_new_body else Res.string.signin_email_body),
+                    style = typography.body,
+                    color = colors.inkMuted,
+                )
+            }
+            MyGymTextField(
+                state.email,
+                vm::onEmailChange,
+                stringResource(Res.string.signin_email_label),
+                Modifier.fillMaxWidth(),
+                error = state.emailError?.asString(),
+                placeholder = stringResource(Res.string.signin_email_placeholder),
+                keyboardType = KeyboardType.Email,
+            )
+            MyGymTextField(
+                state.password,
+                vm::onPasswordChange,
+                stringResource(Res.string.signin_password_label),
+                Modifier.fillMaxWidth(),
+                error = state.passwordError?.asString(),
+                placeholder = if (signingUp) stringResource(Res.string.signin_password_new_hint, PASSWORD_MIN_LENGTH) else null,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+                visualTransformation = PasswordVisualTransformation(),
+                onDone = vm::submitEmail,
+            )
+            state.emailFormError?.asString()?.let { Text(it, style = typography.caption, color = colors.statusDue) }
+        }
+        // The button and the switch stay together above the keyboard; tapping the button with a gap says what's missing.
+        Column(
+            Modifier.fillMaxWidth().screenGutter().navigationBarsPadding().padding(top = MyGymSpace.md, bottom = MyGymSpace.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            MyGymButton(
+                stringResource(
+                    when {
+                        state.isBusy && signingUp -> Res.string.signin_email_creating
+                        state.isBusy -> Res.string.signin_email_signing_in
+                        signingUp -> Res.string.signin_email_create
+                        else -> Res.string.signin_email_sign_in
+                    },
+                ),
+                vm::submitEmail,
+                Modifier.fillMaxWidth(),
+                enabled = !state.isBusy,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (signingUp) Res.string.signin_email_have_account else Res.string.signin_email_new_here),
+                    style = typography.body,
+                    color = colors.inkMuted,
+                )
+                GhostButton(
+                    stringResource(if (signingUp) Res.string.signin_email_sign_in else Res.string.signin_email_create),
+                    vm::switchEmailMode,
+                )
+            }
+        }
     }
 }
 
