@@ -776,6 +776,11 @@
     <string name="msg_checked_in_due">%1$s checked in · %2$s due</string>
     <string name="msg_already_checked_in">%1$s is already checked in today</string>
     <string name="msg_check_in_undone">Check-in for %1$s undone</string>
+    <string name="check_in_ask_no_plan_title">%1$s has no membership</string>
+    <string name="check_in_ask_expired_title">%1$s’s membership has ended</string>
+    <string name="check_in_ask_body">Check in anyway, or add a membership first.</string>
+    <string name="add_membership">Add membership</string>
+    <string name="check_in_anyway">Check in anyway</string>
     <string name="wa_miss_you">Hi %1$s, we haven’t seen you at %2$s for a while! 💪\nHope all is well. Drop in soon and keep your progress going.</string>
     <string name="wa_kind_miss_you">We miss you</string>
     <string name="wa_title_miss_you">Send a “we miss you” on WhatsApp?</string>

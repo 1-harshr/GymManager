@@ -61,7 +61,12 @@ import org.jetbrains.compose.resources.stringResource
  * below can be undone. Members who've stopped coming are a tap away at the top.
  */
 @Composable
-fun AttendanceScreen(onBack: () -> Unit, onOpenMember: (String) -> Unit, onOpenGoneQuiet: () -> Unit) {
+fun AttendanceScreen(
+    onBack: () -> Unit,
+    onOpenMember: (String) -> Unit,
+    onOpenGoneQuiet: () -> Unit,
+    onSellMembership: (String) -> Unit,
+) {
     val deps = LocalAppDependencies.current
     val snackbar = LocalSnackbar.current
     val vm = viewModel { AttendanceViewModel(deps.attendance, deps.memberUseCases) }
@@ -116,6 +121,18 @@ fun AttendanceScreen(onBack: () -> Unit, onOpenMember: (String) -> Unit, onOpenG
                 VisitRow(visit, onClick = { onOpenMember(visit.member.memberId) }, onUndo = { vm.undo(visit) }, modifier = Modifier.screenGutter())
             }
         }
+    }
+
+    state.checkInPrompt?.let { prompt ->
+        CheckInAskSheet(
+            prompt,
+            onAddMembership = {
+                vm.dismissCheckInPrompt()
+                onSellMembership(prompt.memberId)
+            },
+            onCheckInAnyway = vm::confirmCheckIn,
+            onDismiss = vm::dismissCheckInPrompt,
+        )
     }
 }
 

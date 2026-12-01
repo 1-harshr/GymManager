@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { membershipEndDate } from './dates'
-import { amountSuggestions, EMPTY_USAGE, goneQuiet, memberStatus, withStatus, normalizeIndianPhone, pace, phoneOwner, renewalStartDate, statusShortLabel } from './domain'
+import { amountSuggestions, asksBeforeCheckIn, EMPTY_USAGE, goneQuiet, memberStatus, withStatus, normalizeIndianPhone, pace, phoneOwner, renewalStartDate, statusShortLabel } from './domain'
 import { parseDate, parseMembersCsv } from './csv'
 import { formatRupees } from './format'
 
@@ -12,6 +12,13 @@ describe('member status', () => {
     expect(memberStatus('2026-11-07', today)).toBe('EXPIRING_SOON')
     expect(memberStatus('2026-11-14', today)).toBe('EXPIRING_SOON')
     expect(memberStatus('2026-11-15', today)).toBe('ACTIVE')
+  })
+  it('asks before checking in only with no membership or one that has ended', () => {
+    expect(asksBeforeCheckIn('NONE', false)).toBe(true)
+    expect(asksBeforeCheckIn('EXPIRED', false)).toBe(true)
+    expect(asksBeforeCheckIn('ACTIVE', false)).toBe(false)
+    expect(asksBeforeCheckIn('EXPIRING_SOON', false)).toBe(false)
+    expect(asksBeforeCheckIn('ACTIVE', true)).toBe(false)
   })
   it('says how many days are left', () => {
     expect(statusShortLabel('EXPIRING_SOON', '2026-11-07', today)).toBe('Ends today')

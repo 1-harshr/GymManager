@@ -10,6 +10,8 @@ import com.harsh.gymmanager.domain.usecase.MemberUseCases
 import com.harsh.gymmanager.domain.usecase.MembershipUseCases
 import com.harsh.gymmanager.domain.usecase.ObserveMemberDetailUseCase
 import com.harsh.gymmanager.domain.usecase.PaymentUseCases
+import com.harsh.gymmanager.presentation.CheckInPrompt
+import com.harsh.gymmanager.presentation.asksBeforeCheckIn
 import com.harsh.gymmanager.presentation.parseRupees
 import com.harsh.gymmanager.presentation.UiMessage
 import com.harsh.gymmanager.presentation.toUiMessage
@@ -49,6 +51,8 @@ data class MemberDetailUiState(
     val paymentForm: PaymentForm? = null,
     /** Null where attendance isn't shown. */
     val attendance: MemberAttendance? = null,
+    /** Set while asking whether to check in a member with no membership or one that has ended. */
+    val checkInPrompt: CheckInPrompt? = null,
 )
 
 sealed interface MemberDetailEvent {
@@ -70,12 +74,18 @@ class MemberDetailViewModel(
     private val attendance: AttendanceUseCases? = null,
 ) : ViewModel() {
     private val paymentForm = MutableStateFlow<PaymentForm?>(null)
+    private val checkInPrompt = MutableStateFlow<CheckInPrompt?>(null)
     private val eventChannel = Channel<MemberDetailEvent>(Channel.BUFFERED)
     val events: Flow<MemberDetailEvent> = eventChannel.receiveAsFlow()
 
     val state: StateFlow<MemberDetailUiState> =
-        combine(observeMemberDetail(memberId), paymentForm, attendance?.observeMember(memberId) ?: flowOf(null)) { detail, form, visits ->
-            MemberDetailUiState(isLoading = false, detail = detail, paymentForm = form, attendance = visits)
+        combine(
+            observeMemberDetail(memberId),
+            paymentForm,
+            attendance?.observeMember(memberId) ?: flowOf(null),
+            checkInPrompt,
+        ) { detail, form, visits, prompt ->
+            MemberDetailUiState(isLoading = false, detail = detail, paymentForm = form, attendance = visits, checkInPrompt = prompt)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MemberDetailUiState())
 
     /** Opens the payment sheet pre-filled with what is still owed. */
@@ -121,20 +131,46 @@ class MemberDetailViewModel(
         }
     }
 
-    /** Checks the member in for today; doing it twice is harmless. */
+    /**
+     * Checks the member in for today; doing it twice is harmless. With no membership, or one that has
+     * ended, it asks first instead: see [confirmCheckIn].
+     */
     fun checkIn() {
-        val attendance = attendance ?: return
+        if (attendance == null) return
         val detail = state.value.detail ?: return
         val already = state.value.attendance?.today != null
+        if (!already && asksBeforeCheckIn(detail.status, isPaused(detail))) {
+            checkInPrompt.value = CheckInPrompt(memberId, detail.member.name, detail.status)
+            return
+        }
+        recordCheckIn(detail, already)
+    }
+
+    /** "Check in anyway" on the sheet [checkIn] asked with. */
+    fun confirmCheckIn() {
+        if (checkInPrompt.value == null) return
+        checkInPrompt.value = null
+        val detail = state.value.detail ?: return
+        recordCheckIn(detail, already = state.value.attendance?.today != null)
+    }
+
+    /** Closes the sheet without checking in, also when staff go to add a membership instead. */
+    fun dismissCheckInPrompt() {
+        checkInPrompt.value = null
+    }
+
+    private fun isPaused(detail: MemberDetail): Boolean {
+        val today = clock.todayIn(timeZone)
+        return detail.memberships.any { it.pauseOn(today)?.isRunning(today) == true }
+    }
+
+    private fun recordCheckIn(detail: MemberDetail, already: Boolean) {
+        val attendance = attendance ?: return
         viewModelScope.launch {
             val message = attendance.checkIn(memberId).fold(
                 {
                     if (already) UiMessage.AlreadyCheckedIn(detail.member.name)
-                    else {
-                        val today = clock.todayIn(timeZone)
-                        val paused = detail.memberships.any { it.pauseOn(today)?.isRunning(today) == true }
-                        UiMessage.CheckedIn(detail.member.name, detail.status, detail.totalDue, paused)
-                    }
+                    else UiMessage.CheckedIn(detail.member.name, detail.status, detail.totalDue, isPaused(detail))
                 },
                 { it.toUiMessage() },
             )

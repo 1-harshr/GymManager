@@ -6,7 +6,9 @@ import com.harsh.gymmanager.domain.model.MemberSummary
 import com.harsh.gymmanager.domain.usecase.AttendanceUseCases
 import com.harsh.gymmanager.domain.usecase.MemberUseCases
 import com.harsh.gymmanager.domain.usecase.Visit
+import com.harsh.gymmanager.presentation.CheckInPrompt
 import com.harsh.gymmanager.presentation.UiMessage
+import com.harsh.gymmanager.presentation.asksBeforeCheckIn
 import com.harsh.gymmanager.presentation.toUiMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -37,6 +39,8 @@ data class AttendanceUiState(
     val checkedIn: Set<String> = emptySet(),
     /** Members with a running membership who've stopped coming. */
     val goneQuiet: Int = 0,
+    /** Set while asking whether to check in a member with no membership or one that has ended. */
+    val checkInPrompt: CheckInPrompt? = null,
 )
 
 /** Today's attendance: who's in, and a search to check someone in. */
@@ -44,6 +48,8 @@ data class AttendanceUiState(
 class AttendanceViewModel(private val attendance: AttendanceUseCases, members: MemberUseCases) : ViewModel() {
     private val query = MutableStateFlow("")
     private val refreshes = MutableStateFlow(0)
+    /** Who the check-in sheet is asking about. */
+    private val pending = MutableStateFlow<MemberSummary?>(null)
     private val messageChannel = Channel<UiMessage>(Channel.BUFFERED)
     val messages: Flow<UiMessage> = messageChannel.receiveAsFlow()
 
@@ -53,7 +59,7 @@ class AttendanceViewModel(private val attendance: AttendanceUseCases, members: M
 
     val state: StateFlow<AttendanceUiState> = refreshes
         .flatMapLatest {
-            combine(attendance.observeToday(), query, matches, attendance.observeGoneQuiet()) { visits, query, matches, quiet ->
+            combine(attendance.observeToday(), query, matches, attendance.observeGoneQuiet(), pending) { visits, query, matches, quiet, pending ->
                 AttendanceUiState(
                     isLoading = false,
                     visits = visits,
@@ -61,6 +67,7 @@ class AttendanceViewModel(private val attendance: AttendanceUseCases, members: M
                     matches = matches,
                     checkedIn = visits.mapTo(mutableSetOf()) { it.member.memberId },
                     goneQuiet = quiet.size,
+                    checkInPrompt = pending?.let { CheckInPrompt(it.memberId, it.name, it.status) },
                 )
             }
         }
@@ -68,9 +75,32 @@ class AttendanceViewModel(private val attendance: AttendanceUseCases, members: M
 
     fun onQueryChange(value: String) = query.update { value }
 
-    /** Checks [member] in and clears the search; the message warns if their membership needs attention. */
+    /**
+     * Checks [member] in and clears the search; the message warns if their membership needs attention.
+     * With no membership, or one that has ended, it asks first instead: see [confirmCheckIn].
+     */
     fun checkIn(member: MemberSummary) {
         val already = member.memberId in state.value.checkedIn
+        if (!already && asksBeforeCheckIn(member.status, paused = member.pausedUntil != null)) {
+            pending.value = member
+            return
+        }
+        recordCheckIn(member, already)
+    }
+
+    /** "Check in anyway" on the sheet [checkIn] asked with. */
+    fun confirmCheckIn() {
+        val member = pending.value ?: return
+        pending.value = null
+        recordCheckIn(member, already = member.memberId in state.value.checkedIn)
+    }
+
+    /** Closes the sheet without checking in, also when staff go to add a membership instead. */
+    fun dismissCheckInPrompt() {
+        pending.value = null
+    }
+
+    private fun recordCheckIn(member: MemberSummary, already: Boolean) {
         viewModelScope.launch {
             attendance.checkIn(member.memberId)
                 .onSuccess {

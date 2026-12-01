@@ -776,6 +776,11 @@
     <string name="msg_checked_in_due">%1$s की हाज़िरी लगी · %2$s बाकी</string>
     <string name="msg_already_checked_in">%1$s की आज की हाज़िरी पहले से लगी है</string>
     <string name="msg_check_in_undone">%1$s की हाज़िरी हटाई गई</string>
+    <string name="check_in_ask_no_plan_title">%1$s की कोई मेंबरशिप नहीं है</string>
+    <string name="check_in_ask_expired_title">%1$s की मेंबरशिप खत्म हो चुकी है</string>
+    <string name="check_in_ask_body">फिर भी हाज़िरी लगाएँ, या पहले मेंबरशिप जोड़ें।</string>
+    <string name="add_membership">मेंबरशिप जोड़ें</string>
+    <string name="check_in_anyway">फिर भी हाज़िरी लगाएँ</string>
     <string name="wa_miss_you">नमस्ते %1$s, काफ़ी दिनों से आप %2$s नहीं आए! 💪\nउम्मीद है सब ठीक है। जल्द आइए और अपनी प्रोग्रेस जारी रखिए।</string>
     <string name="wa_kind_miss_you">आपकी याद आई</string>
     <string name="wa_title_miss_you">WhatsApp पर “आपकी याद आई” संदेश भेजें?</string>

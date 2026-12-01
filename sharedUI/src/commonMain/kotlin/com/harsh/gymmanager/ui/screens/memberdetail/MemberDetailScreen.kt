@@ -65,6 +65,7 @@ import com.harsh.gymmanager.ui.components.Badge
 import com.harsh.gymmanager.ui.components.BadgeTone
 import com.harsh.gymmanager.ui.components.ButtonKind
 import com.harsh.gymmanager.ui.components.ConfirmSheet
+import com.harsh.gymmanager.ui.screens.attendance.CheckInAskSheet
 import com.harsh.gymmanager.ui.components.EmptyState
 import com.harsh.gymmanager.ui.components.MembershipCard
 import com.harsh.gymmanager.ui.components.MenuAction
@@ -360,6 +361,18 @@ fun MemberDetailScreen(
             onDismiss = { confirm = null },
         )
         null -> Unit
+    }
+
+    state.checkInPrompt?.let { prompt ->
+        CheckInAskSheet(
+            prompt,
+            onAddMembership = {
+                vm.dismissCheckInPrompt()
+                onSellMembership()
+            },
+            onCheckInAnyway = vm::confirmCheckIn,
+            onDismiss = vm::dismissCheckInPrompt,
+        )
     }
 }
 

@@ -24,6 +24,14 @@ export function memberStatus(latestEnd: IsoDate | null, today: IsoDate): MemberS
   return daysBetween(today, latestEnd) <= EXPIRING_SOON_DAYS ? 'EXPIRING_SOON' : 'ACTIVE'
 }
 
+/**
+ * Whether checking someone in asks first: only with nothing covering today, no membership or one that has
+ * ended. Paused and owing members still have a membership, so they go straight in and hear about it after.
+ */
+export function asksBeforeCheckIn(status: MemberStatus, paused: boolean): boolean {
+  return !paused && (status === 'NONE' || status === 'EXPIRED')
+}
+
 export type Tone = 'active' | 'expiring' | 'expired' | 'due' | 'accent'
 
 export function statusTone(status: MemberStatus): Tone {
