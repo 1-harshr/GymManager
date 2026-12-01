@@ -77,7 +77,8 @@ export function Home() {
           <div className="grid items-start gap-4 xl:grid-cols-3">
             <div className="space-y-4 xl:col-span-2">
               {isOwner && showChart ? <ChartCard pace={ins.pace} today={today} /> : null}
-              <RecentPayments rows={recent.data} today={today} />
+              {/* Staff take payments but don't see the gym's: like collections, they're the owner's. */}
+              {isOwner ? <RecentPayments rows={recent.data} today={today} /> : null}
             </div>
             <div className="space-y-4">
               {isOwner && aiInsights ? <BriefCard text={brief(ins, today, monthOf)} /> : null}
