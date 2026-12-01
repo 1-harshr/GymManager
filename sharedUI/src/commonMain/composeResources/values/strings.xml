@@ -871,4 +871,11 @@
         <item quantity="one">%1$d of %2$d card shown</item>
         <item quantity="other">%1$d of %2$d cards shown</item>
     </plurals>
+    <plurals name="plan_active_members">
+        <item quantity="one">%1$d active member</item>
+        <item quantity="other">%1$d active members</item>
+    </plurals>
+    <string name="plan_no_active_members">No active members</string>
+    <string name="plan_active_members_title">Active members</string>
+    <string name="plan_active_members_empty_body">Members with a running or upcoming membership on this plan show up here.</string>
 </resources>

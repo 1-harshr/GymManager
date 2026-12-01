@@ -19,6 +19,10 @@ data class SellMembershipRoute(val memberId: String)
 @Serializable
 data class PlanEditRoute(val planId: String? = null)
 
+/** The members active on a plan, from Edit plan. */
+@Serializable
+data class PlanMembersRoute(val planId: String)
+
 @Serializable
 data object SettingsRoute
 

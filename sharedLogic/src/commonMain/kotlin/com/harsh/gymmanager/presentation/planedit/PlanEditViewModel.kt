@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.harsh.gymmanager.domain.ValidationError
 import com.harsh.gymmanager.domain.model.DurationUnit
 import com.harsh.gymmanager.domain.model.Plan
+import com.harsh.gymmanager.domain.usecase.ObservePlanMembersUseCase
 import com.harsh.gymmanager.domain.usecase.PlanUseCases
 import com.harsh.gymmanager.presentation.parseRupees
 import com.harsh.gymmanager.presentation.UiMessage
@@ -32,6 +33,8 @@ data class PlanEditUiState(
     val isSaving: Boolean = false,
     /** True once the owner has edited anything, so leaving asks before throwing it away. */
     val hasChanges: Boolean = false,
+    /** How many members are active on the plan being edited; null while counting, and when adding a plan. */
+    val activeMembers: Int? = null,
 )
 
 sealed interface PlanEditEvent {
@@ -43,6 +46,7 @@ sealed interface PlanEditEvent {
 class PlanEditViewModel(
     private val planId: String?,
     private val planUseCases: PlanUseCases,
+    private val observePlanMembers: ObservePlanMembersUseCase,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PlanEditUiState(isEditing = planId != null))
     val state: StateFlow<PlanEditUiState> = _state.asStateFlow()
@@ -70,6 +74,9 @@ class PlanEditViewModel(
                         priceText = plan.defaultPrice.toString(),
                     )
                 }
+            }
+            viewModelScope.launch {
+                observePlanMembers(planId).collect { members -> _state.update { it.copy(activeMembers = members.size) } }
             }
         }
     }

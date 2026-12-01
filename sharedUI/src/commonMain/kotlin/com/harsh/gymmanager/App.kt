@@ -73,6 +73,7 @@ import com.harsh.gymmanager.navigation.MainRoute
 import com.harsh.gymmanager.navigation.MemberDetailRoute
 import com.harsh.gymmanager.navigation.MemberEditRoute
 import com.harsh.gymmanager.navigation.PlanEditRoute
+import com.harsh.gymmanager.navigation.PlanMembersRoute
 import com.harsh.gymmanager.navigation.SellMembershipRoute
 import com.harsh.gymmanager.navigation.SettingsRoute
 import com.harsh.gymmanager.presentation.settings.SettingsViewModel
@@ -108,6 +109,7 @@ import com.harsh.gymmanager.ui.screens.main.MainScreen
 import com.harsh.gymmanager.ui.screens.memberdetail.MemberDetailScreen
 import com.harsh.gymmanager.ui.screens.memberedit.MemberEditScreen
 import com.harsh.gymmanager.ui.screens.planedit.PlanEditScreen
+import com.harsh.gymmanager.ui.screens.planedit.PlanMembersScreen
 import com.harsh.gymmanager.ui.screens.sellmembership.SellMembershipScreen
 import com.harsh.gymmanager.ui.screens.settings.GymProfileScreen
 import com.harsh.gymmanager.ui.screens.settings.SettingsScreen
@@ -546,6 +548,16 @@ private fun AppContent(
                                     planId = entry.toRoute<PlanEditRoute>().planId,
                                     onBack = { nav.popBackStack() },
                                     onSaved = { nav.popBackStack(); toast(Res.string.plan_saved) },
+                                    onOpenActiveMembers = { nav.navigate(PlanMembersRoute(it)) },
+                                )
+                            }
+                        }
+                        composable<PlanMembersRoute> { entry ->
+                            Destination {
+                                PlanMembersScreen(
+                                    planId = entry.toRoute<PlanMembersRoute>().planId,
+                                    onBack = { nav.popBackStack() },
+                                    onOpenMember = { nav.navigate(MemberDetailRoute(it)) },
                                 )
                             }
                         }
