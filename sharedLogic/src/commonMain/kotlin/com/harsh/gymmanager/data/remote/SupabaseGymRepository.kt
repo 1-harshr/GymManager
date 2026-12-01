@@ -20,6 +20,8 @@ import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +92,9 @@ internal class SupabaseGymRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // A check whose caller went away, e.g. the gym's screens closing right after leaving it, can
+            // fail with a request error rather than a cancellation; it says nothing about the connection.
+            currentCoroutineContext().ensureActive()
             // Usually no connection. Someone already in keeps their gym until a check gets through;
             // otherwise they get a way to try again rather than a crash.
             _membership.value.takeIf { it is MembershipState.Member } ?: MembershipState.Unavailable
