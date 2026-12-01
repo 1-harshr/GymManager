@@ -81,6 +81,7 @@
     <string name="delete_members_body">उनकी सदस्यताएँ और भुगतान भी हट जाएँगे, और यह वापस नहीं होगा। इतिहास रखने के लिए आर्काइव करें।</string>
     <string name="show_archived_plans">आर्काइव प्लान दिखाएँ</string>
     <string name="add_plan">प्लान जोड़ें</string>
+    <string name="remove_plan">%1$s हटाएँ</string>
     <string name="no_plans_title">अभी कोई प्लान नहीं</string>
     <string name="no_plans_body">अपने प्लान जोड़ें, जैसे जिम · मासिक ₹800 में।</string>
     <string name="new_plan">नया प्लान</string>
@@ -195,11 +196,12 @@
     <string name="setup_step">चरण %1$d / %2$d</string>
     <string name="setup_plans_title">आप क्या बेचते हैं?</string>
     <string name="setup_plans_note">इनके नाम, दाम या नए प्लान बाद में प्लान में बदल या जोड़ सकते हैं।</string>
+    <string name="preset_daily">रोज़ाना</string>
+    <string name="preset_weekly">साप्ताहिक</string>
     <string name="preset_monthly">मासिक</string>
     <string name="preset_three_months">3 महीने</string>
     <string name="preset_six_months">6 महीने</string>
     <string name="preset_yearly">सालाना</string>
-    <string name="preset_trial">1 दिन ट्रायल</string>
     <string name="plan_price_of">%1$s की कीमत</string>
     <string name="setup_members_title">अपने सदस्य लाएँ</string>
     <string name="setup_members_subtitle">सदस्य रजिस्टर या स्प्रेडशीट में रखते हैं? उन्हें उनके प्लान और बकाया के साथ लाएँ, ताकि होम पहले दिन से सही दिखे।</string>
@@ -212,11 +214,11 @@
     <string name="setup_per_month">%1$s प्रति माह</string>
     <string name="buddy_name">केटू, आपका सेटअप साथी</string>
     <string name="buddy_next_tip">एक और सुझाव दिखाएँ</string>
-    <string name="buddy_plans_start">नमस्ते! मैं केटू हूँ। हर प्लान की कीमत लिखें, और जो नहीं बेचते उसका टिक हटा दें।</string>
-    <string name="buddy_plans_going">बढ़िया! बाकी की कीमत भरें, या जो नहीं बेचते उसका टिक हटा दें।</string>
+    <string name="buddy_plans_start">नमस्ते! मैं केटू हूँ। हर प्लान की कीमत लिखें, और जो नहीं बेचते उसे हटा दें।</string>
+    <string name="buddy_plans_going">बढ़िया! बाकी की कीमत भरें, या जो नहीं बेचते उसे हटा दें।</string>
     <string name="buddy_plans_ready">सबकी कीमत भर गई। जोड़ें दबाएँ, फिर सदस्यों पर चलते हैं!</string>
-    <string name="buddy_plans_missing">हर टिक किए प्लान की कीमत चाहिए। मुफ़्त प्लान के लिए ₹0 लिखें।</string>
-    <string name="buddy_plans_tip_trial">फ्री ट्रायल देते हैं? 1 दिन ट्रायल भी टिक करें।</string>
+    <string name="buddy_plans_missing">हर प्लान की कीमत चाहिए। मुफ़्त प्लान के लिए ₹0 लिखें।</string>
+    <string name="buddy_plans_tip_trial">फ्री ट्रायल या दूसरे प्लान देते हैं? उन्हें बाद में प्लान्स में जोड़ें।</string>
     <string name="buddy_members">सदस्य Excel या Google Sheets में हैं? मैं हर सदस्य का प्लान और बकाया मिला दूँगा।</string>
     <string name="buddy_members_tip">फ़ाइल नहीं है? खाली शुरू करें और सदस्य आते-आते जोड़ें।</string>
     <string name="buddy_members_tip_columns">सिर्फ़ नाम और फ़ोन ज़रूरी हैं। प्लान, तारीख और बकाया अपनी मर्ज़ी से।</string>

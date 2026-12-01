@@ -1,5 +1,7 @@
 package com.harsh.gymmanager.ui.screens.setup
 
+import com.harsh.gymmanager.presentation.setup.PlanRow
+import com.harsh.gymmanager.presentation.setup.SetupPlansUiState
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +57,6 @@ import com.harsh.gymmanager.domain.model.DurationUnit
 import com.harsh.gymmanager.presentation.formatRupees
 import com.harsh.gymmanager.presentation.parseRupees
 import com.harsh.gymmanager.presentation.setup.PlanPreset
-import com.harsh.gymmanager.presentation.setup.PresetRow
 import com.harsh.gymmanager.presentation.setup.SetupPlansEvent
 import com.harsh.gymmanager.presentation.setup.SetupPlansViewModel
 import com.harsh.gymmanager.ui.components.ButtonKind
@@ -78,13 +79,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val PlanPreset.nameRes: StringResource
+internal val PlanPreset.nameRes: StringResource
     get() = when (this) {
+        PlanPreset.DAILY -> Res.string.preset_daily
+        PlanPreset.WEEKLY -> Res.string.preset_weekly
         PlanPreset.MONTHLY -> Res.string.preset_monthly
         PlanPreset.THREE_MONTHS -> Res.string.preset_three_months
         PlanPreset.SIX_MONTHS -> Res.string.preset_six_months
         PlanPreset.YEARLY -> Res.string.preset_yearly
-        PlanPreset.TRIAL -> Res.string.preset_trial
     }
 
 /**
@@ -96,41 +98,58 @@ private val PlanPreset.nameRes: StringResource
 @Composable
 fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false, onBack: (() -> Unit)? = null) {
     val deps = LocalAppDependencies.current
-    val vm = viewModel { SetupPlansViewModel(deps.planUseCases, replay) }
+    val names = PlanPreset.entries.associateWith { stringResource(it.nameRes) }
+    val vm = viewModel { SetupPlansViewModel(deps.planUseCases, names, replay) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(vm) { vm.events.collect { if (it is SetupPlansEvent.Done) onDone() } }
-    val names = PlanPreset.entries.associateWith { stringResource(it.nameRes) }
-    val colors = MyGymTheme.colors
-    val typography = MyGymTheme.typography
 
     if (state.isLoading) return
-    val picked = state.rows.filter { it.picked }
-    val priced = picked.count { parseRupees(it.priceText) != null }
+    SetupPlansContent(
+        state,
+        onBack = onBack,
+        onSkip = onDone,
+        actions = PlanRowActions(onPriceChange = vm::onPriceChange, onRemove = vm::removeRow, onSave = vm::save),
+    )
+}
+
+/** What the plans step does when its rows are edited. */
+internal class PlanRowActions(
+    val onPriceChange: (Int, String) -> Unit = { _, _ -> },
+    val onRemove: (Int) -> Unit = {},
+    val onSave: () -> Unit = {},
+)
+
+/** The plans step itself, apart from its ViewModel so previews can show it. */
+@Composable
+internal fun SetupPlansContent(
+    state: SetupPlansUiState,
+    onBack: (() -> Unit)?,
+    onSkip: () -> Unit,
+    actions: PlanRowActions = PlanRowActions(),
+) {
+    val colors = MyGymTheme.colors
+    val typography = MyGymTheme.typography
+    val priced = state.rows.count { parseRupees(it.priceText) != null }
     val (said, mood) = when {
         state.rows.any { it.priceError != null } -> Res.string.buddy_plans_missing to BuddyMood.Idle
-        picked.isNotEmpty() && priced == picked.size -> Res.string.buddy_plans_ready to BuddyMood.Happy
+        state.rows.isNotEmpty() && priced == state.rows.size -> Res.string.buddy_plans_ready to BuddyMood.Happy
         priced > 0 -> Res.string.buddy_plans_going to BuddyMood.Happy
         else -> Res.string.buddy_plans_start to BuddyMood.Idle
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        SetupHeader(step = 1, onBack = onBack, onSkip = onDone)
+        SetupHeader(step = 1, onBack = onBack, onSkip = onSkip)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).screenGutter().padding(top = MyGymSpace.lg, bottom = MyGymSpace.lg),
             verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg),
         ) {
             // Kettu below says what to do, so the title stands alone.
             Text(stringResource(Res.string.setup_plans_title), style = typography.headline)
-            Surface(Modifier.fillMaxWidth(), shape = MyGymRadius.cardShape, color = colors.surface) {
-                Column(Modifier.padding(horizontal = MyGymSpace.lg, vertical = MyGymSpace.xs)) {
-                    state.rows.forEachIndexed { index, row ->
-                        PresetRowItem(
-                            row,
-                            names.getValue(row.preset),
-                            onPickedChange = { vm.onPickedChange(row.preset, it) },
-                            onPriceChange = { vm.onPriceChange(row.preset, it) },
-                            last = state.rows.drop(index + 1).none { it.picked },
-                            onDone = { vm.save(names) },
-                        )
+            if (state.rows.isNotEmpty()) {
+                Surface(Modifier.fillMaxWidth(), shape = MyGymRadius.cardShape, color = colors.surface) {
+                    Column(Modifier.padding(start = MyGymSpace.lg, end = MyGymSpace.sm, top = MyGymSpace.xs, bottom = MyGymSpace.xs)) {
+                        state.rows.forEachIndexed { index, row ->
+                            PlanRowItem(row, actions, last = index == state.rows.lastIndex)
+                        }
                     }
                 }
             }
@@ -144,11 +163,11 @@ fun SetupPlansScreen(onDone: () -> Unit, replay: Boolean = false, onBack: (() ->
             MyGymButton(
                 when {
                     state.isSaving -> stringResource(Res.string.adding)
-                    else -> pluralStringResource(Res.plurals.setup_add_plans, state.pickedCount, state.pickedCount)
+                    else -> pluralStringResource(Res.plurals.setup_add_plans, state.planCount, state.planCount)
                 },
-                { vm.save(names) },
+                actions.onSave,
                 Modifier.fillMaxWidth(),
-                enabled = !state.isSaving && state.pickedCount > 0,
+                enabled = !state.isSaving && state.planCount > 0,
             )
         }
     }
@@ -166,41 +185,20 @@ private fun BuddyWithTips(said: StringResource, mood: BuddyMood, tips: List<Stri
     SetupBuddy(message, mood, modifier.fillMaxWidth(), onTap = { tip = (tip + 1) % tips.size })
 }
 
-/** A tick and the plan's name; once ticked, its price beside it, and what that comes to a month. */
+/** One plan: its name, what a longer plan comes to a month, its price, and ✕ to drop it. */
 @Composable
-private fun PresetRowItem(
-    row: PresetRow,
-    name: String,
-    onPickedChange: (Boolean) -> Unit,
-    onPriceChange: (String) -> Unit,
-    last: Boolean,
-    onDone: () -> Unit,
-) {
+private fun PlanRowItem(row: PlanRow, actions: PlanRowActions, last: Boolean) {
     val colors = MyGymTheme.colors
-    val months = row.preset.durationValue.takeIf { row.preset.durationUnit == DurationUnit.MONTHS && it > 1 }
+    val months = row.durationValue.takeIf { row.durationUnit == DurationUnit.MONTHS && it > 1 }
     val perMonth = parseRupees(row.priceText)?.takeIf { it > 0 && months != null }?.let { (it + months!! / 2) / months }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(row.picked, enabled = !row.saved, role = Role.Checkbox, onValueChange = onPickedChange)
-            .padding(vertical = MyGymSpace.xs),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = MyGymSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MyGymSpace.md),
+        horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm),
     ) {
-        val shape = RoundedCornerShape(6.dp)
-        Box(
-            Modifier.size(22.dp)
-                .then(if (row.picked) Modifier.background(colors.accent, shape) else Modifier.border(1.5.dp, colors.inkMuted, shape)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (row.picked) Icon(MyGymIcons.Check, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(16.dp))
-        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                name,
-                style = if (row.picked) MyGymTheme.typography.bodyStrong else MyGymTheme.typography.body,
-                color = colors.ink,
-            )
-            AnimatedVisibility(row.picked && perMonth != null, enter = fadeIn(), exit = fadeOut()) {
+            Text(row.name, style = MyGymTheme.typography.bodyStrong, color = colors.ink)
+            AnimatedVisibility(perMonth != null, enter = fadeIn(), exit = fadeOut()) {
                 Text(
                     stringResource(Res.string.setup_per_month, formatRupees(perMonth ?: 0)),
                     style = MyGymTheme.typography.caption,
@@ -208,20 +206,23 @@ private fun PresetRowItem(
                 )
             }
         }
-        AnimatedVisibility(row.picked, enter = fadeIn(), exit = fadeOut()) {
-            MyGymTextField(
-                row.priceText,
-                onPriceChange,
-                stringResource(Res.string.plan_price_of, name),
-                Modifier.width(128.dp),
-                error = row.priceError?.asString(),
-                placeholder = stringResource(Res.string.price),
-                prefix = "₹",
-                keyboardType = KeyboardType.Number,
-                imeAction = if (last) ImeAction.Done else ImeAction.Next,
-                onDone = onDone,
-                hideLabel = true,
-            )
+        MyGymTextField(
+            row.priceText,
+            { actions.onPriceChange(row.id, it) },
+            stringResource(Res.string.plan_price_of, row.name),
+            Modifier.width(128.dp),
+            error = row.priceError?.asString(),
+            placeholder = stringResource(Res.string.price),
+            prefix = "₹",
+            keyboardType = KeyboardType.Number,
+            imeAction = if (last) ImeAction.Done else ImeAction.Next,
+            onDone = actions.onSave,
+            hideLabel = true,
+        )
+        if (row.saved) {
+            Spacer(Modifier.size(36.dp))
+        } else {
+            MyGymIconButton(MyGymIcons.X, stringResource(Res.string.remove_plan, row.name), onClick = { actions.onRemove(row.id) }, size = 36.dp, iconSize = 18.dp)
         }
     }
 }
