@@ -245,6 +245,8 @@
     <string name="camera_unavailable_title">No camera on this device</string>
     <string name="camera_unavailable_body">Choose a photo from the phone’s library instead.</string>
     <string name="choose_from_photos">Choose from photos</string>
+    <string name="choose_another">Choose another</string>
+    <string name="photo_pick_failed">Couldn’t open that photo. Choose another.</string>
     <string name="retake">Retake</string>
     <string name="section_gym">Gym</string>
     <string name="edit_gym">Edit gym details</string>

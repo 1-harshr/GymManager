@@ -170,6 +170,14 @@ object MyGymIcons {
             circle(12f, 13f, 3f),
         )
     }
+    val Image by lazy {
+        lucide(
+            "Image",
+            "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+            circle(9f, 9f, 2f),
+            "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+        )
+    }
     val SwitchCamera by lazy {
         lucide(
             "SwitchCamera",

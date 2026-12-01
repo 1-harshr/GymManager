@@ -49,7 +49,8 @@ import com.harsh.gymmanager.ui.format.asString
 import com.harsh.gymmanager.ui.format.label
 import com.harsh.gymmanager.ui.format.rememberToday
 import com.harsh.gymmanager.ui.icons.MyGymIcons
-import com.harsh.gymmanager.ui.photo.CameraCapture
+import com.harsh.gymmanager.ui.photo.PhotoCapture
+import com.harsh.gymmanager.ui.photo.PhotoSource
 import com.harsh.gymmanager.ui.theme.MyGymSpace
 import com.harsh.gymmanager.ui.theme.MyGymTheme
 import com.harsh.gymmanager.ui.theme.screenGutter
@@ -61,7 +62,8 @@ fun MemberEditScreen(memberId: String?, onBack: () -> Unit, onSaved: (String, Bo
     val vm = viewModel(key = "member-edit-$memberId") { MemberEditViewModel(memberId, deps.memberUseCases) }
     val state by vm.state.collectAsStateWithLifecycle()
     val back = rememberDiscardGuard(state.hasChanges, onBack)
-    var showCamera by rememberSaveable { mutableStateOf(false) }
+    // The open photo flow, if any; kept by name so it survives rotation.
+    var photoSource by rememberSaveable { mutableStateOf<String?>(null) }
     val today = rememberToday()
 
     LaunchedEffect(vm) {
@@ -86,10 +88,17 @@ fun MemberEditScreen(memberId: String?, onBack: () -> Unit, onSaved: (String, Bo
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
                         MyGymButton(
                             if (form.photoPath == null) stringResource(Res.string.take_photo) else stringResource(Res.string.retake_photo),
-                            { showCamera = true },
+                            { photoSource = PhotoSource.Camera.name },
                             Modifier.fillMaxWidth(),
                             kind = ButtonKind.Secondary,
                             icon = MyGymIcons.Camera,
+                        )
+                        MyGymButton(
+                            stringResource(Res.string.choose_from_photos),
+                            { photoSource = PhotoSource.Gallery.name },
+                            Modifier.fillMaxWidth(),
+                            kind = ButtonKind.Secondary,
+                            icon = MyGymIcons.Image,
                         )
                         if (form.photoPath != null) {
                             com.harsh.gymmanager.ui.components.GhostButton(stringResource(Res.string.remove_photo), { vm.onPhotoChange(null) })
@@ -149,10 +158,11 @@ fun MemberEditScreen(memberId: String?, onBack: () -> Unit, onSaved: (String, Bo
                 enabled = !state.isSaving && !state.isLoading,
             )
         }
-        if (showCamera) {
-            CameraCapture(
-                onPhotoTaken = { vm.onPhotoChange(it); showCamera = false },
-                onClose = { showCamera = false },
+        photoSource?.let { source ->
+            PhotoCapture(
+                PhotoSource.valueOf(source),
+                onPhotoTaken = { vm.onPhotoChange(it); photoSource = null },
+                onClose = { photoSource = null },
             )
         }
     }

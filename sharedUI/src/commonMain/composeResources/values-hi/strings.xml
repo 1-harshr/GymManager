@@ -245,6 +245,8 @@
     <string name="camera_unavailable_title">इस डिवाइस में कैमरा नहीं है</string>
     <string name="camera_unavailable_body">इसकी जगह फ़ोन की गैलरी से फ़ोटो चुनें।</string>
     <string name="choose_from_photos">गैलरी से चुनें</string>
+    <string name="choose_another">दूसरी फ़ोटो चुनें</string>
+    <string name="photo_pick_failed">वह फ़ोटो नहीं खुली। दूसरी फ़ोटो चुनें।</string>
     <string name="retake">फिर से लें</string>
     <string name="section_gym">जिम</string>
     <string name="edit_gym">जिम की जानकारी बदलें</string>
