@@ -683,6 +683,13 @@
     <string name="err_signin_identity">Couldn’t sign in with that account. Try again, or use your mobile number.</string>
     <string name="err_signin_identity_no_phone">Couldn’t sign in with that account. Try again, or pick another one.</string>
     <string name="signin_google">Continue with Google</string>
+    <string name="err_enter_email">Enter a valid email</string>
+    <string name="err_enter_password">Enter your password</string>
+    <string name="err_signin_wrong_password">Wrong email or password</string>
+    <string name="err_signin_email_taken">This email already has an account. Sign in instead.</string>
+    <string name="err_signin_weak_password">Use at least 6 characters</string>
+    <string name="err_signin_sign_up_closed">New accounts can’t be made right now. Try again later.</string>
+    <string name="err_signin_confirm_email">Your account is made. Confirm it from the email we sent, then sign in.</string>
     <string name="signin_apple">Continue with Apple</string>
     <string name="signin_or_phone">or use your mobile number</string>
     <string name="err_no_connection">No internet connection. Check it and try again.</string>

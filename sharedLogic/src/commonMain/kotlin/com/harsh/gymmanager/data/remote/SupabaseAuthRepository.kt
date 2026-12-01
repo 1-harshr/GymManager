@@ -14,6 +14,7 @@ import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.auth.providers.Apple
 import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.providers.builtin.OTP
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -63,6 +64,12 @@ internal class SupabaseAuthRepository(private val supabase: SupabaseClient, scop
                 AuthErrorCode.OtpExpired -> SignInProblem.WRONG_CODE
                 AuthErrorCode.OverSmsSendRateLimit, AuthErrorCode.OverRequestRateLimit -> SignInProblem.TOO_MANY_TRIES
                 AuthErrorCode.SmsSendFailed -> SignInProblem.CODE_NOT_SENT
+                AuthErrorCode.InvalidCredentials -> SignInProblem.WRONG_PASSWORD
+                AuthErrorCode.UserAlreadyExists, AuthErrorCode.EmailExists -> SignInProblem.EMAIL_TAKEN
+                AuthErrorCode.WeakPassword -> SignInProblem.WEAK_PASSWORD
+                AuthErrorCode.EmailAddressInvalid, AuthErrorCode.ValidationFailed -> SignInProblem.INVALID_EMAIL
+                AuthErrorCode.SignupDisabled, AuthErrorCode.EmailProviderDisabled -> SignInProblem.SIGN_UP_CLOSED
+                AuthErrorCode.EmailNotConfirmed -> SignInProblem.CONFIRM_EMAIL
                 else -> throw e
             }
             throw SignInException(problem, e)
@@ -94,6 +101,22 @@ internal class SupabaseAuthRepository(private val supabase: SupabaseClient, scop
             if (e.errorCode == AuthErrorCode.OverRequestRateLimit) throw e
             throw SignInException(SignInProblem.IDENTITY_REJECTED, e)
         }
+    }
+
+    override suspend fun signInWithEmail(email: String, password: String) = explained {
+        supabase.auth.signInWith(Email) {
+            this.email = email
+            this.password = password
+        }
+    }
+
+    override suspend fun signUpWithEmail(email: String, password: String) = explained {
+        // With confirmation off the server signs them straight in; a user handed back instead means it wants the email confirmed.
+        val unconfirmed = supabase.auth.signUpWith(Email) {
+            this.email = email
+            this.password = password
+        }
+        if (unconfirmed != null) throw SignInException(SignInProblem.CONFIRM_EMAIL)
     }
 
     /** Works offline too: the server is told when it can be, and this phone forgets the session either way. */

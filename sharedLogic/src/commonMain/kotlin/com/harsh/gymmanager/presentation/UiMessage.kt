@@ -64,6 +64,8 @@ sealed interface UiMessage {
     // Sign-in
     data object EnterPhone : UiMessage
     data object EnterCode : UiMessage
+    data object EnterEmail : UiMessage
+    data object EnterPassword : UiMessage
     data class SignInFailed(val problem: SignInProblem) : UiMessage
 
     // Gym and staff
