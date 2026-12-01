@@ -40,6 +40,10 @@
     <string name="no_membership_yet">No membership yet</string>
     <string name="amount_due">%1$s due</string>
     <string name="nothing_due">Nothing due</string>
+    <string name="more_details">More details</string>
+    <string name="recent_visits">Recent visits</string>
+    <string name="paid_of">%1$s of %2$s paid</string>
+    <string name="renewed_until">Renewed until %1$s</string>
     <string name="gender_male">Male</string>
     <string name="gender_female">Female</string>
     <string name="gender_other">Other</string>
@@ -97,7 +101,6 @@
     <string name="archive_member">Archive member</string>
     <string name="restore_member">Restore member</string>
     <string name="delete_permanently">Delete permanently</string>
-    <string name="born_on">Born %1$s</string>
     <string name="sell_membership">Sell membership</string>
     <string name="renew_membership">Renew membership</string>
     <string name="record_payment">Record payment</string>

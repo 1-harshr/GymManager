@@ -24,7 +24,7 @@ import com.harsh.gymmanager.domain.EXPIRING_SOON_DAYS
 import com.harsh.gymmanager.domain.model.Membership
 import com.harsh.gymmanager.domain.model.Payment
 import com.harsh.gymmanager.presentation.formatRupees
-import com.harsh.gymmanager.ui.format.formatDateRange
+import com.harsh.gymmanager.ui.format.formatDateRangeShort
 import com.harsh.gymmanager.ui.format.formatDayMonth
 import com.harsh.gymmanager.ui.format.label
 import com.harsh.gymmanager.ui.format.statusLabel
@@ -35,7 +35,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import kotlinx.datetime.daysUntil
 
-/** One purchase or renewal: plan, dates, charged/paid/due, and its payments. */
+/** One purchase or renewal: plan, dates, what's paid and due, and its payments. */
 @Composable
 fun MembershipCard(
     membership: Membership,
@@ -73,12 +73,12 @@ fun MembershipCard(
             Column(Modifier.weight(1f)) {
                 Text(membership.planName, style = typography.title)
                 val discount = if (membership.discount > 0) " · " + stringResource(Res.string.discount_off, formatRupees(membership.discount)) else ""
-                Text(formatDateRange(membership.startDate, membership.endDate) + discount, style = typography.caption, color = colors.inkMuted)
+                Text(formatDateRangeShort(membership.startDate, membership.endDate, today) + discount, style = typography.caption, color = colors.inkMuted)
             }
             when {
-                pause?.isRunning(today) == true -> Badge(stringResource(Res.string.paused_until, pause.resumesOn.formatDayMonth()), BadgeTone.Expiring)
-                status == null -> Badge(stringResource(Res.string.starts_on, membership.startDate.formatDayMonth()), BadgeTone.Expired)
-                else -> Badge(statusLabel(status, membership.endDate, today), status.tone())
+                pause?.isRunning(today) == true -> Badge(stringResource(Res.string.paused_until, pause.resumesOn.formatDayMonth()), BadgeTone.Expiring, showDot = false)
+                status == null -> Badge(stringResource(Res.string.starts_on, membership.startDate.formatDayMonth()), BadgeTone.Expired, showDot = false)
+                else -> Badge(statusLabel(status, membership.endDate, today), status.tone(), showDot = false)
             }
             if (actions.isNotEmpty()) {
                 MoreMenu(
@@ -89,13 +89,17 @@ fun MembershipCard(
             }
         }
         PauseNote(membership, today)
-        Row(horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
-            MoneyFigure(stringResource(Res.string.charged), formatRupees(membership.amountCharged), Modifier.weight(1f))
-            MoneyFigure(stringResource(Res.string.paid), formatRupees(membership.amountPaid), Modifier.weight(1f))
+        // Money on one line: what's been paid of the price, and what's left.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
+            Text(
+                stringResource(Res.string.paid_of, formatRupees(membership.amountPaid), formatRupees(membership.amountCharged)),
+                Modifier.weight(1f),
+                style = typography.bodyStrong.copy(fontFeatureSettings = "tnum"),
+            )
             if (membership.amountDue > 0) {
-                MoneyFigure(stringResource(Res.string.due), formatRupees(membership.amountDue), Modifier.weight(1f), colors.statusDue)
+                Text(stringResource(Res.string.amount_due, formatRupees(membership.amountDue)), style = typography.bodyStrong, color = colors.statusDue)
             } else {
-                MoneyFigure(stringResource(Res.string.due), stringResource(Res.string.paid_in_full), Modifier.weight(1f), colors.statusActive)
+                Text(stringResource(Res.string.nothing_due), style = typography.bodyStrong, color = colors.statusActive)
             }
         }
         // On a greyed card the usual track would vanish into the card itself.
@@ -126,14 +130,6 @@ fun MembershipCard(
         if (membership.amountDue > 0 && onRecordPayment != null) {
             GhostButton(stringResource(Res.string.record_payment), onRecordPayment, Modifier.padding(start = 0.dp))
         }
-    }
-}
-
-@Composable
-private fun MoneyFigure(label: String, value: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color = MyGymTheme.colors.ink) {
-    Column(modifier) {
-        Text(label, style = MyGymTheme.typography.caption, color = MyGymTheme.colors.inkMuted)
-        Text(value, style = MyGymTheme.typography.stat.copy(fontSize = MyGymTheme.typography.title.fontSize * 1.3f), color = color)
     }
 }
 

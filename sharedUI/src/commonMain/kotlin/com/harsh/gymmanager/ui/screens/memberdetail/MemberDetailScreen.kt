@@ -1,5 +1,16 @@
 package com.harsh.gymmanager.ui.screens.memberdetail
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import com.harsh.gymmanager.domain.usecase.MemberDetail
 import com.harsh.gymmanager.ui.isOwnerOrNoAccount
 import androidx.compose.ui.text.input.ImeAction
 import com.harsh.gymmanager.domain.suggestions.amountSuggestions
@@ -194,6 +205,16 @@ fun MemberDetailScreen(
                     MoreMenu(
                         actions = listOfNotNull(
                             MenuAction(stringResource(Res.string.edit_details), onClick = onEdit),
+                            // Pausing the membership running today, or ending its pause: rare, so it lives here.
+                            currentMembership?.takeIf { canPause && !member.isArchived }?.let { current ->
+                                val pause = current.pauseOn(today)
+                                when {
+                                    pause == null -> MenuAction(stringResource(Res.string.pause_membership)) { pausing = current }
+                                    else -> MenuAction(stringResource(if (pause.isRunning(today)) Res.string.end_pause else Res.string.cancel_pause)) {
+                                        vm.resumeMembership(current.id)
+                                    }
+                                }
+                            },
                             when {
                                 !isOwner -> null
                                 member.isArchived -> MenuAction(stringResource(Res.string.restore_member), onClick = vm::restoreMember)
@@ -205,91 +226,14 @@ fun MemberDetailScreen(
                     )
                 }
             }
-            item {
-                MyGymCard(Modifier.screenGutter()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.lg)) {
-                        Avatar(member.name, member.photoPath, Modifier.sharedElement(SharedKeys.memberPhoto(memberId)), size = 72.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
-                            val runningPause = detail.memberships.firstNotNullOfOrNull { it.pauseOn(today)?.takeIf { p -> p.isRunning(today) } }
-                            if (member.isArchived) {
-                                Badge(stringResource(Res.string.archived), BadgeTone.Expired)
-                            } else if (runningPause != null) {
-                                Badge(stringResource(Res.string.paused_until, runningPause.resumesOn.formatDayMonth()), BadgeTone.Expiring)
-                            } else {
-                                Badge(statusLabel(detail.status, detail.latestEndDate, today), detail.status.tone())
-                            }
-                            // The membership running today, so the profile says which plan they're on.
-                            currentMembership?.let { current ->
-                                Text(
-                                    current.planName + " · " + formatDateRange(current.startDate, current.endDate),
-                                    style = MyGymTheme.typography.bodyStrong,
-                                )
-                            }
-                            val endDate = detail.latestEndDate
-                            // With a renewal queued, when they're covered until; otherwise the plan line already says.
-                            if (currentMembership?.endDate != endDate) {
-                                Text(
-                                    when {
-                                        endDate == null -> stringResource(Res.string.no_membership_yet)
-                                        detail.status == MembershipStatus.EXPIRED -> stringResource(Res.string.ended_on_full, endDate.formatFull())
-                                        else -> stringResource(Res.string.ends_on_full, endDate.formatFull())
-                                    },
-                                    style = MyGymTheme.typography.body,
-                                )
-                            }
-                            if (detail.memberships.isNotEmpty()) {
-                                Text(
-                                    if (detail.totalDue > 0) stringResource(Res.string.amount_due, formatRupees(detail.totalDue)) else stringResource(Res.string.nothing_due),
-                                    style = MyGymTheme.typography.bodyStrong,
-                                    color = if (detail.totalDue > 0) MyGymTheme.colors.statusDue else MyGymTheme.colors.statusActive,
-                                )
-                            }
-                        }
-                    }
-                    val facts = listOfNotNull(
-                        member.phone?.let(::formatPhone),
-                        member.gender?.label(),
-                        member.dateOfBirth?.let { stringResource(Res.string.born_on, it.formatFull()) },
-                    )
-                    if (facts.isNotEmpty()) {
-                        Text(facts.joinToString(" · "), style = MyGymTheme.typography.caption, color = MyGymTheme.colors.inkMuted)
-                    }
-                    member.notes?.let { Text(it, style = MyGymTheme.typography.body) }
-                }
-            }
-            item {
-                // The main button is what this member needs next: a first membership, money owed, or a renewal.
-                Column(Modifier.screenGutter(), verticalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
-                    val sellLabel = if (detail.memberships.isEmpty()) stringResource(Res.string.sell_membership) else stringResource(Res.string.renew_membership)
-                    when {
-                        oldestOwing != null -> {
-                            MyGymButton(stringResource(Res.string.record_payment), { vm.openPaymentForm(oldestOwing.id) }, Modifier.fillMaxWidth())
-                            MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
-                        }
-                        detail.memberships.isEmpty() || renewalDue -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth())
-                        else -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
-                    }
-                    // Pausing the membership running today, or ending its pause, right where staff look first.
-                    val current = currentMembership
-                    if (canPause && current != null && !member.isArchived) {
-                        val pause = current.pauseOn(today)
-                        if (pause == null) {
-                            MyGymButton(stringResource(Res.string.pause_membership), { pausing = current }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary, icon = MyGymIcons.Pause)
-                        } else {
-                            MyGymButton(
-                                stringResource(if (pause.isRunning(today)) Res.string.end_pause else Res.string.cancel_pause),
-                                { vm.resumeMembership(current.id) },
-                                Modifier.fillMaxWidth(),
-                                kind = ButtonKind.Secondary,
-                                icon = MyGymIcons.Play,
-                            )
-                        }
-                    }
-                }
-            }
+            item { MemberProfileCard(detail, currentMembership, today, Modifier.screenGutter()) }
+            // Checking in comes first: it's what staff do for this member every day.
             val attendance = state.attendance
             if (attendance != null && !member.isArchived) {
                 item { AttendanceCard(attendance, today, onCheckIn = vm::checkIn, onUndo = vm::undoCheckIn, modifier = Modifier.screenGutter()) }
+            }
+            item {
+                MemberActions(detail, oldestOwing, renewalDue, onRecordPayment = { vm.openPaymentForm(it) }, onSellMembership, Modifier.screenGutter())
             }
             if (detail.memberships.isNotEmpty()) {
                 item { SectionHeader(stringResource(Res.string.history), Modifier.screenGutter().padding(top = MyGymSpace.md)) }
@@ -376,14 +320,148 @@ fun MemberDetailScreen(
     }
 }
 
+/** Who they are and where their membership stands: status, plan, when it ends, and what's owed. */
+@Composable
+internal fun MemberProfileCard(
+    detail: MemberDetail,
+    currentMembership: Membership?,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+    detailsOpen: Boolean = false,
+) {
+    val member = detail.member
+    MyGymCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.lg)) {
+            Avatar(member.name, member.photoPath, Modifier.sharedElement(SharedKeys.memberPhoto(member.id)), size = 72.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
+                val runningPause = detail.memberships.firstNotNullOfOrNull { it.pauseOn(today)?.takeIf { p -> p.isRunning(today) } }
+                if (member.isArchived) {
+                    Badge(stringResource(Res.string.archived), BadgeTone.Expired, showDot = false)
+                } else if (runningPause != null) {
+                    Badge(stringResource(Res.string.paused_until, runningPause.resumesOn.formatDayMonth()), BadgeTone.Expiring, showDot = false)
+                } else {
+                    Badge(statusLabel(detail.status, detail.latestEndDate, today), detail.status.tone(), showDot = false)
+                }
+                // The plan running today, then when it ends: short enough to never wrap.
+                val endDate = detail.latestEndDate
+                if (currentMembership != null) {
+                    Text(currentMembership.planName, style = MyGymTheme.typography.bodyStrong)
+                    val ends = stringResource(Res.string.ends_on_full, currentMembership.endDate.formatFull())
+                    Text(
+                        if (detail.status == MembershipStatus.ACTIVE) {
+                            val left = today.daysUntil(currentMembership.endDate)
+                            ends + " · " + pluralStringResource(Res.plurals.days_left, left, left)
+                        } else {
+                            ends
+                        },
+                        style = MyGymTheme.typography.body,
+                    )
+                    // A renewal already queued after it.
+                    if (endDate != null && endDate != currentMembership.endDate) {
+                        Text(stringResource(Res.string.renewed_until, endDate.formatFull()), style = MyGymTheme.typography.body)
+                    }
+                } else {
+                    Text(
+                        when {
+                            endDate == null -> stringResource(Res.string.no_membership_yet)
+                            detail.status == MembershipStatus.EXPIRED -> stringResource(Res.string.ended_on_full, endDate.formatFull())
+                            else -> stringResource(Res.string.ends_on_full, endDate.formatFull())
+                        },
+                        style = MyGymTheme.typography.body,
+                    )
+                }
+                if (detail.memberships.isNotEmpty()) {
+                    Text(
+                        if (detail.totalDue > 0) stringResource(Res.string.amount_due, formatRupees(detail.totalDue)) else stringResource(Res.string.nothing_due),
+                        style = MyGymTheme.typography.bodyStrong,
+                        color = if (detail.totalDue > 0) MyGymTheme.colors.statusDue else MyGymTheme.colors.statusActive,
+                    )
+                }
+            }
+        }
+        member.notes?.let { Text(it, style = MyGymTheme.typography.body) }
+        MoreDetails(
+            listOfNotNull(
+                member.phone?.let { stringResource(Res.string.phone) to formatPhone(it) },
+                member.gender?.let { stringResource(Res.string.gender) to it.label() },
+                member.dateOfBirth?.let { stringResource(Res.string.date_of_birth) to it.formatFull() },
+            ),
+            initiallyOpen = detailsOpen,
+        )
+    }
+}
+
+/** Phone, gender and birthday, folded away under "More details" so the card leads with the membership. */
+@Composable
+private fun MoreDetails(facts: List<Pair<String, String>>, initiallyOpen: Boolean = false) {
+    if (facts.isEmpty()) return
+    Fold(stringResource(Res.string.more_details), initiallyOpen) {
+        Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
+            facts.forEach { (label, value) ->
+                Row {
+                    Text(label, Modifier.weight(1f), style = MyGymTheme.typography.body, color = MyGymTheme.colors.inkMuted)
+                    Text(value, style = MyGymTheme.typography.body)
+                }
+            }
+        }
+    }
+}
+
+/** The bottom of a card that opens on tap: a divider, [title] with a › that turns down, then [content]. */
+@Composable
+private fun Fold(title: String, initiallyOpen: Boolean = false, content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(initiallyOpen) }
+    val turn by animateFloatAsState(if (open) 90f else 0f)
+    Column {
+        HorizontalDivider(color = MyGymTheme.colors.line)
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button) { open = !open }
+                .heightIn(min = 44.dp)
+                .padding(top = MyGymSpace.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, Modifier.weight(1f), style = MyGymTheme.typography.bodyStrong)
+            Icon(MyGymIcons.ChevronRight, contentDescription = null, tint = MyGymTheme.colors.inkMuted, modifier = Modifier.size(20.dp).rotate(turn))
+        }
+        AnimatedVisibility(open) {
+            Box(Modifier.padding(top = MyGymSpace.xs)) { content() }
+        }
+    }
+}
+
+/** The main button is what this member needs next: a first membership, money owed, or a renewal. */
+@Composable
+internal fun MemberActions(
+    detail: MemberDetail,
+    oldestOwing: Membership?,
+    renewalDue: Boolean,
+    onRecordPayment: (membershipId: String) -> Unit,
+    onSellMembership: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
+        val sellLabel = if (detail.memberships.isEmpty()) stringResource(Res.string.sell_membership) else stringResource(Res.string.renew_membership)
+        when {
+            oldestOwing != null -> {
+                MyGymButton(stringResource(Res.string.record_payment), { onRecordPayment(oldestOwing.id) }, Modifier.fillMaxWidth())
+                MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+            }
+            detail.memberships.isEmpty() || renewalDue -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth())
+            else -> MyGymButton(sellLabel, onSellMembership, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+        }
+    }
+}
+
 /** When the member last came and how often this month, with today's check-in or the button to make it. */
 @Composable
-private fun AttendanceCard(
+internal fun AttendanceCard(
     attendance: MemberAttendance,
     today: LocalDate,
     onCheckIn: () -> Unit,
     onUndo: (String) -> Unit,
     modifier: Modifier = Modifier,
+    visitsOpen: Boolean = false,
 ) {
     val colors = MyGymTheme.colors
     val lastVisit = attendance.lastVisit
@@ -418,7 +496,7 @@ private fun AttendanceCard(
                 }
             }
         }
-        if (lastVisit != null) VisitHeatmap(attendance.recent, today)
+        if (lastVisit != null) Fold(stringResource(Res.string.recent_visits), initiallyOpen = visitsOpen) { VisitHeatmap(attendance.recent, today) }
     }
 }
 

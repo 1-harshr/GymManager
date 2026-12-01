@@ -87,6 +87,15 @@ fun formatDateRange(start: LocalDate, end: LocalDate): String =
         end.formatFull(),
     )
 
+/** "29 Nov – 27 Feb 2027" seen in 2026: a year only where it isn't [today]'s, for compact lists. */
+@Composable
+fun formatDateRangeShort(start: LocalDate, end: LocalDate, today: LocalDate): String =
+    stringResource(
+        Res.string.date_range_same_year,
+        if (start.year == today.year) start.formatDayMonth() else start.formatFull(),
+        if (end.year == today.year) end.formatDayMonth() else end.formatFull(),
+    )
+
 /** Indian mobile numbers as two groups of five: 98765 43210. */
 /** "+91 90000 00001" for a sign-in number stored as "919000000001"; anything else as it is. */
 fun formatSignInPhone(phone: String): String {
