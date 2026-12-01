@@ -7,9 +7,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.Matrix
+import android.media.ExifInterface
+import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
@@ -27,8 +32,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -46,10 +49,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -88,7 +92,74 @@ actual fun MemberPhoto(path: String, contentDescription: String?, modifier: Modi
 }
 
 @Composable
-actual fun CameraCapture(onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
+actual fun PhotoCapture(source: PhotoSource, onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val close by rememberUpdatedState(onClose)
+    // The photo waiting for "Use this photo?", and whether it came from the phone's photos.
+    var photo by rememberSaveable { mutableStateOf<String?>(null) }
+    var fromGallery by rememberSaveable { mutableStateOf(false) }
+    var pickFailed by remember { mutableStateOf(false) }
+    var pickerOpened by rememberSaveable { mutableStateOf(false) }
+    // The system Photo Picker needs no storage permission.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri == null) {
+            // Cancelling the first pick leaves; cancelling "Choose another" keeps the current photo.
+            if (source == PhotoSource.Gallery && photo == null && !pickFailed) close()
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            val path = withContext(Dispatchers.IO) { runCatching { saveGalleryPhoto(context, uri) }.getOrNull() }
+            pickFailed = path == null
+            if (path != null) {
+                photo?.let { File(it).delete() }
+                photo = path
+                fromGallery = true
+            }
+        }
+    }
+    val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    LaunchedEffect(Unit) {
+        if (source == PhotoSource.Gallery && !pickerOpened) {
+            pickerOpened = true
+            pick()
+        }
+    }
+    BackHandler(onBack = onClose)
+
+    val current = photo
+    when {
+        current != null -> PhotoReview(
+            path = current,
+            againLabel = stringResource(if (fromGallery) Res.string.choose_another else Res.string.retake),
+            onUse = { onPhotoTaken(current) },
+            onAgain = {
+                if (fromGallery) {
+                    pick()
+                } else {
+                    File(current).delete()
+                    photo = null
+                }
+            },
+            onClose = onClose,
+            message = if (pickFailed) stringResource(Res.string.photo_pick_failed) else null,
+        )
+        source == PhotoSource.Gallery -> PhotoPickWaiting(pickFailed, onPick = pick, onClose = onClose)
+        else -> CameraWithPermission(
+            onPhotoTaken = {
+                photo = it
+                fromGallery = false
+                pickFailed = false
+            },
+            onPickFromGallery = pick,
+            pickFailed = pickFailed,
+            onClose = onClose,
+        )
+    }
+}
+
+@Composable
+private fun CameraWithPermission(onPhotoTaken: (String) -> Unit, onPickFromGallery: () -> Unit, pickFailed: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(hasCameraPermission(context)) }
     var asked by remember { mutableStateOf(false) }
@@ -97,12 +168,11 @@ actual fun CameraCapture(onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
         asked = true
     }
     LaunchedEffect(Unit) { if (!granted) launcher.launch(Manifest.permission.CAMERA) }
-    BackHandler(onBack = onClose)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
-            granted -> CameraScreen(onPhotoTaken, onClose)
-            asked -> PermissionNeeded(onRetry = { launcher.launch(Manifest.permission.CAMERA) }, onClose = onClose)
+            granted -> CameraScreen(onPhotoTaken, onPickFromGallery, pickFailed, onClose)
+            asked -> PermissionNeeded(onRetry = { launcher.launch(Manifest.permission.CAMERA) }, onPickFromGallery = onPickFromGallery, onClose = onClose)
         }
     }
 }
@@ -111,7 +181,7 @@ private fun hasCameraPermission(context: Context) =
     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 @Composable
-private fun PermissionNeeded(onRetry: () -> Unit, onClose: () -> Unit) {
+private fun PermissionNeeded(onRetry: () -> Unit, onPickFromGallery: () -> Unit, onClose: () -> Unit) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(MyGymSpace.xl),
         verticalArrangement = Arrangement.spacedBy(MyGymSpace.lg, Alignment.CenterVertically),
@@ -125,25 +195,25 @@ private fun PermissionNeeded(onRetry: () -> Unit, onClose: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         MyGymButton(stringResource(Res.string.allow_camera), onRetry, Modifier.fillMaxWidth())
+        // Picking from the phone's photos needs no camera permission.
+        MyGymButton(stringResource(Res.string.choose_from_photos), onPickFromGallery, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary, icon = MyGymIcons.Image)
         MyGymButton(stringResource(Res.string.not_now), onClose, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
     }
 }
 
 @Composable
-private fun CameraScreen(onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
+private fun CameraScreen(onPhotoTaken: (String) -> Unit, onPickFromGallery: () -> Unit, pickFailed: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
     var lens by remember { mutableIntStateOf(CameraSelector.LENS_FACING_FRONT) }
-    var captured by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val shutterLabel = stringResource(Res.string.take_picture)
     val imageCapture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build() }
 
-    LaunchedEffect(lens, captured) {
-        if (captured != null) return@LaunchedEffect
+    LaunchedEffect(lens) {
         val provider = ProcessCameraProvider.awaitInstance(context)
         val preview = Preview.Builder().build().apply { setSurfaceProvider { surfaceRequest = it } }
         val selector = CameraSelector.Builder().requireLensFacing(lens).build()
@@ -159,74 +229,51 @@ private fun CameraScreen(onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(MyGymSpace.gutter), verticalAlignment = Alignment.CenterVertically) {
-            MyGymIconButton(MyGymIcons.X, stringResource(Res.string.close_camera), onClose, container = Color.White.copy(alpha = 0.16f), content = Color.White)
-            Spacer(Modifier.weight(1f))
-            Text(if (captured == null) stringResource(Res.string.member_photo) else stringResource(Res.string.use_this_photo), style = MyGymTheme.typography.title, color = Color.White)
-            Spacer(Modifier.weight(1f))
-            Spacer(Modifier.size(44.dp))
-        }
-        // A square frame, since photos show as circles everywhere in the app.
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = MyGymSpace.gutter).aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(Color(0xFF1A1A1A)),
-            contentAlignment = Alignment.Center,
+    PhotoScreen(
+        title = stringResource(Res.string.member_photo),
+        onClose = onClose,
+        message = when {
+            failed -> stringResource(Res.string.photo_failed)
+            pickFailed -> stringResource(Res.string.photo_pick_failed)
+            else -> null
+        },
+        frame = { surfaceRequest?.let { CameraXViewfinder(surfaceRequest = it, modifier = Modifier.fillMaxSize()) } },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = MyGymSpace.xl, vertical = MyGymSpace.xl),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val path = captured
-            if (path != null) {
-                MemberPhoto(path, stringResource(Res.string.captured_photo), Modifier.fillMaxSize())
-            } else {
-                surfaceRequest?.let { CameraXViewfinder(surfaceRequest = it, modifier = Modifier.fillMaxSize()) }
-            }
-        }
-        if (failed) {
-            Text(stringResource(Res.string.photo_failed), Modifier.fillMaxWidth().padding(MyGymSpace.lg), style = MyGymTheme.typography.body, color = Color.White, textAlign = TextAlign.Center)
-        }
-        Spacer(Modifier.weight(1f))
-        val path = captured
-        if (path == null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = MyGymSpace.xl, vertical = MyGymSpace.xl),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Spacer(Modifier.size(48.dp))
-                Surface(
-                    onClick = {
-                        if (busy) return@Surface
-                        busy = true
-                        failed = false
-                        takePhoto(context, imageCapture, mirror = lens == CameraSelector.LENS_FACING_FRONT) { result ->
-                            scope.launch {
-                                busy = false
-                                result.onSuccess { captured = it }.onFailure { failed = true }
-                            }
+            MyGymIconButton(
+                MyGymIcons.Image, stringResource(Res.string.choose_from_photos),
+                onClick = onPickFromGallery,
+                size = 48.dp, container = Color.White.copy(alpha = 0.16f), content = Color.White,
+            )
+            Surface(
+                onClick = {
+                    if (busy) return@Surface
+                    busy = true
+                    failed = false
+                    takePhoto(context, imageCapture, mirror = lens == CameraSelector.LENS_FACING_FRONT) { result ->
+                        scope.launch {
+                            busy = false
+                            result.onSuccess(onPhotoTaken).onFailure { failed = true }
                         }
-                    },
-                    shape = CircleShape,
-                    color = Color.White,
-                    modifier = Modifier
-                        .size(76.dp)
-                        .border(4.dp, Color.White.copy(alpha = 0.35f), CircleShape)
-                        .padding(6.dp)
-                        .semantics { contentDescription = shutterLabel },
-                ) {}
-                MyGymIconButton(
-                    MyGymIcons.SwitchCamera, stringResource(Res.string.switch_camera),
-                    onClick = { lens = if (lens == CameraSelector.LENS_FACING_FRONT) CameraSelector.LENS_FACING_BACK else CameraSelector.LENS_FACING_FRONT },
-                    size = 48.dp, container = Color.White.copy(alpha = 0.16f), content = Color.White,
-                )
-            }
-        } else {
-            Column(Modifier.fillMaxWidth().padding(MyGymSpace.gutter), verticalArrangement = Arrangement.spacedBy(MyGymSpace.md)) {
-                MyGymButton(stringResource(Res.string.use_photo), { onPhotoTaken(path) }, Modifier.fillMaxWidth())
-                MyGymButton(
-                    stringResource(Res.string.retake),
-                    { File(path).delete(); captured = null },
-                    Modifier.fillMaxWidth(),
-                    kind = ButtonKind.Secondary,
-                )
-            }
+                    }
+                },
+                shape = CircleShape,
+                color = Color.White,
+                modifier = Modifier
+                    .size(76.dp)
+                    .border(4.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                    .padding(6.dp)
+                    .semantics { contentDescription = shutterLabel },
+            ) {}
+            MyGymIconButton(
+                MyGymIcons.SwitchCamera, stringResource(Res.string.switch_camera),
+                onClick = { lens = if (lens == CameraSelector.LENS_FACING_FRONT) CameraSelector.LENS_FACING_BACK else CameraSelector.LENS_FACING_FRONT },
+                size = 48.dp, container = Color.White.copy(alpha = 0.16f), content = Color.White,
+            )
         }
     }
 }
@@ -266,4 +313,41 @@ private fun savePhoto(context: Context, source: Bitmap, rotation: Int, mirror: B
     val file = File(dir, "member-${System.currentTimeMillis()}.jpg")
     file.outputStream().use { square.compress(Bitmap.CompressFormat.JPEG, 85, it) }
     return file.absolutePath
+}
+
+/**
+ * Saves a photo picked from the phone's photos the same way as a camera photo: upright, centre
+ * square, at most [MAX_PHOTO_SIDE] px, JPEG, in the same folder. Big photos are decoded at about
+ * twice that size first so memory stays small.
+ */
+private fun saveGalleryPhoto(context: Context, uri: Uri): String {
+    val resolver = context.contentResolver
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // ImageDecoder applies the EXIF rotation itself.
+        val decoded = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val shortest = minOf(info.size.width, info.size.height)
+            if (shortest > MAX_PHOTO_SIDE * 2) {
+                val scale = MAX_PHOTO_SIDE * 2f / shortest
+                decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
+            }
+        }
+        return savePhoto(context, decoded, rotation = 0, mirror = false)
+    }
+    val rotation = resolver.openInputStream(uri)!!.use {
+        when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> 0
+        }
+    }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_PHOTO_SIDE * 2) sample *= 2
+    val decoded = resolver.openInputStream(uri)!!.use {
+        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+    } ?: error("Not an image")
+    return savePhoto(context, decoded, rotation, mirror = false)
 }

@@ -125,11 +125,14 @@ internal fun presentPhotoPicker(host: UIViewController, delegate: PhotoPickerDel
     host.presentViewController(picker, animated = true, completion = null)
 }
 
-/** Loads the chosen photo off the main thread and reports back on it; cancelling reports nothing. */
-internal class PhotoPickerDelegate(private val onImage: (UIImage?) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
+/** Loads the chosen photo off the main thread and reports back on it; cancelling calls [onCancel]. */
+internal class PhotoPickerDelegate(
+    private val onCancel: () -> Unit = {},
+    private val onImage: (UIImage?) -> Unit,
+) : NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
-        val result = didFinishPicking.firstOrNull() as? PHPickerResult ?: return
+        val result = didFinishPicking.firstOrNull() as? PHPickerResult ?: return onCancel()
         result.itemProvider.loadDataRepresentationForTypeIdentifier("public.image") { data, _ ->
             val image = data?.let { UIImage(data = it) }
             dispatch_async(dispatch_get_main_queue()) { onImage(image) }
