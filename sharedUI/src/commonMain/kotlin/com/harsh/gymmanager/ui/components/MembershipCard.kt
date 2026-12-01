@@ -35,7 +35,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import kotlinx.datetime.daysUntil
 
-/** One purchase or renewal: plan, dates, what's paid and due, and its payments. */
+/** One purchase or renewal: plan, dates, what's paid and due, and its payments (owners only). */
 @Composable
 fun MembershipCard(
     membership: Membership,
@@ -52,6 +52,8 @@ fun MembershipCard(
     onResume: (() -> Unit)? = null,
     /** The membership running today stays white; past and queued ones are greyed so it stands out. */
     current: Boolean = false,
+    /** False for staff: they see only what's due, not what was paid or the payments themselves. */
+    showPayments: Boolean = true,
 ) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
@@ -89,13 +91,15 @@ fun MembershipCard(
             }
         }
         PauseNote(membership, today)
-        // Money on one line: what's been paid of the price, and what's left.
+        // Money on one line: what's been paid of the price, and what's left. Staff see only what's left.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MyGymSpace.sm)) {
-            Text(
-                stringResource(Res.string.paid_of, formatRupees(membership.amountPaid), formatRupees(membership.amountCharged)),
-                Modifier.weight(1f),
-                style = typography.bodyStrong.copy(fontFeatureSettings = "tnum"),
-            )
+            if (showPayments) {
+                Text(
+                    stringResource(Res.string.paid_of, formatRupees(membership.amountPaid), formatRupees(membership.amountCharged)),
+                    Modifier.weight(1f),
+                    style = typography.bodyStrong.copy(fontFeatureSettings = "tnum"),
+                )
+            }
             if (membership.amountDue > 0) {
                 Text(stringResource(Res.string.amount_due, formatRupees(membership.amountDue)), style = typography.bodyStrong, color = colors.statusDue)
             } else {
@@ -103,8 +107,8 @@ fun MembershipCard(
             }
         }
         // On a greyed card the usual track would vanish into the card itself.
-        PaidProgress(membership, track = if (current) colors.surfaceSunken else colors.line)
-        if (membership.payments.isNotEmpty()) {
+        if (showPayments) PaidProgress(membership, track = if (current) colors.surfaceSunken else colors.line)
+        if (showPayments && membership.payments.isNotEmpty()) {
             HorizontalDivider(color = colors.line)
             Column(verticalArrangement = Arrangement.spacedBy(MyGymSpace.xs)) {
                 membership.payments.forEach { payment ->

@@ -47,7 +47,7 @@ import com.harsh.gymmanager.ui.theme.MyGymTheme
 import com.harsh.gymmanager.ui.theme.screenGutter
 
 /**
- * The owner's morning view: how collections are going, the counts, and recent payments. With
+ * The owner's morning view: how collections are going, the counts, and recent payments (staff get the counts). With
  * [HomeFeatures.aiInsights] on it adds a short brief (written by the phone's own model where it
  * has one), the month's outlook, renewals and who needs attention; the chart has its own switch.
  */
@@ -73,7 +73,7 @@ fun HomeScreen(
         aiBrief = if (features.aiInsights && insights != null && language == "en") deps.brief.write(insights, gymName) else null
     }
 
-    // Staff don't see what the gym takes in: the brief, collections and the forecast are the owner's.
+    // Staff don't see what the gym takes in: the brief, collections, the forecast and payments are the owner's.
     val seesRevenue = isOwnerOrNoAccount
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -117,7 +117,7 @@ fun HomeScreen(
                 item { Box(Modifier.screenGutter()) { AttentionCard(insights, onOpenMember) } }
             }
         }
-        item { Box(Modifier.screenGutter()) { RecentPaymentsCard(state.recentPayments, insights.today, onOpenMember) } }
+        if (seesRevenue) item { Box(Modifier.screenGutter()) { RecentPaymentsCard(state.recentPayments, insights.today, onOpenMember) } }
     }
 }
 

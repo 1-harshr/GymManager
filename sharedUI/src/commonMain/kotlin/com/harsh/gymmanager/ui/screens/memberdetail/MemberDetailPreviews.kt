@@ -100,7 +100,7 @@ private val IN_TODAY = SOME_VISITS.copy(
 )
 
 @Composable
-private fun MemberPagePreview(detail: MemberDetail, attendance: MemberAttendance, dark: Boolean, detailsOpen: Boolean = false) {
+private fun MemberPagePreview(detail: MemberDetail, attendance: MemberAttendance, dark: Boolean, detailsOpen: Boolean = false, staff: Boolean = false) {
     MyGymTheme(darkTheme = dark) {
         val current = detail.memberships.firstOrNull { it.startDate <= TODAY && it.endDate >= TODAY }
         val owing = detail.memberships.filter { it.amountDue > 0 }
@@ -123,6 +123,7 @@ private fun MemberPagePreview(detail: MemberDetail, attendance: MemberAttendance
                     modifier = Modifier.screenGutter(),
                     onPause = {}, onResume = {},
                     current = membership.id == current?.id,
+                    showPayments = !staff,
                 )
             }
         }
@@ -152,3 +153,7 @@ private fun FoldsOpenPreview() = MemberPagePreview(OWING, SOME_VISITS, dark = fa
 @Preview(name = "Checked in today · light", widthDp = 412, heightDp = 915)
 @Composable
 private fun CheckedInPreview() = MemberPagePreview(PAID, IN_TODAY, dark = false)
+
+@Preview(name = "Owing, as staff (no payments shown)", widthDp = 412, heightDp = 1100)
+@Composable
+private fun OwingStaffPreview() = MemberPagePreview(OWING, SOME_VISITS, dark = false, staff = true)
