@@ -719,7 +719,6 @@
     <string name="onboarding_owner_body">जिम सेट करें और अपने स्टाफ़ को बुलाएँ। आप इसके मालिक होंगे।</string>
     <string name="onboarding_staff_title">मैं एक जिम में काम करता/करती हूँ</string>
     <string name="onboarding_staff_body">मालिक के भेजे कोड से जुड़ें।</string>
-    <string name="onboarding_not_you">आप नहीं हैं?</string>
     <string name="create_gym_title">अपना जिम सेट करें</string>
     <string name="create_gym_subtitle">आप जिन्हें बुलाएँगे, वे सब इसी जिम में काम करेंगे।</string>
     <string name="your_name">आपका नाम</string>

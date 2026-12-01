@@ -719,7 +719,6 @@
     <string name="onboarding_owner_body">Set it up and invite your staff. You’ll be its owner.</string>
     <string name="onboarding_staff_title">I work at a gym</string>
     <string name="onboarding_staff_body">Join with the code your owner sent you.</string>
-    <string name="onboarding_not_you">Not you?</string>
     <string name="create_gym_title">Set up your gym</string>
     <string name="create_gym_subtitle">Everyone you invite will work in this gym.</string>
     <string name="your_name">Your name</string>
