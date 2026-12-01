@@ -14,9 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.uikit.LocalUIViewController
 import com.harsh.gymmanager.ui.components.MyGymButton
 import com.harsh.gymmanager.ui.components.ButtonKind
+import com.harsh.gymmanager.ui.icons.MyGymIcons
 import com.harsh.gymmanager.ui.platform.PhotoPickerDelegate
 import com.harsh.gymmanager.ui.platform.presentPhotoPicker
 import com.harsh.gymmanager.ui.platform.resolveStoredPath
@@ -41,6 +44,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skia.Image as SkiaImage
 import platform.Foundation.NSData
+import platform.Foundation.NSFileManager
 import platform.Foundation.dataWithContentsOfFile
 import platform.UIKit.UIImage
 import platform.UIKit.UIImagePickerController
@@ -74,21 +78,62 @@ private fun loadBitmap(path: String): ImageBitmap? {
 /** Photos show as circles everywhere, so they're saved as small squares. */
 private const val PHOTO_SIDE = 720.0
 
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+private fun deleteFile(path: String) {
+    NSFileManager.defaultManager.removeItemAtPath(path, null)
+}
+
 private fun savePhoto(image: UIImage): String? = saveImage(image.squareScaled(PHOTO_SIDE), "photos", "member", png = false)
 
 /**
- * Uses the system camera, which has its own square crop, retake and use steps. Devices without
- * a camera, such as the simulator, offer the photo library instead.
+ * The camera is the system one, which has its own square crop, retake and use steps. A photo
+ * from the phone's photos (PHPicker, no permission needed) gets the app's own "Use this photo?"
+ * check, where "Choose another" opens the picker again. Devices without a camera, such as the
+ * simulator, offer the photos instead.
  */
 @Composable
-actual fun CameraCapture(onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
+actual fun PhotoCapture(source: PhotoSource, onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
     val host = LocalUIViewController.current
     val taken by rememberUpdatedState(onPhotoTaken)
     val close by rememberUpdatedState(onClose)
+    // A photo picked from the phone's photos, waiting for "Use this photo?".
+    var photo by remember { mutableStateOf<String?>(null) }
+    var pickFailed by remember { mutableStateOf(false) }
     val cameraDelegate = remember { CameraDelegate(onImage = { image -> image?.let(::savePhoto)?.let(taken) ?: close() }) }
-    val libraryDelegate = remember { PhotoPickerDelegate { image -> image?.let(::savePhoto)?.let(taken) ?: close() } }
+    val libraryDelegate = remember {
+        PhotoPickerDelegate(
+            // Cancelling the first pick leaves; cancelling "Choose another" keeps the current photo.
+            onCancel = { if (source == PhotoSource.Gallery && photo == null && !pickFailed) close() },
+            onImage = { image ->
+                val path = image?.let(::savePhoto)
+                pickFailed = path == null
+                if (path != null) {
+                    photo?.let(::deleteFile)
+                    photo = path
+                }
+            },
+        )
+    }
+    val pick = { presentPhotoPicker(host, libraryDelegate) }
     val hasCamera = remember { UIImagePickerController.isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera) }
 
+    val current = photo
+    if (current != null) {
+        PhotoReview(
+            path = current,
+            againLabel = stringResource(Res.string.choose_another),
+            onUse = { taken(current) },
+            onAgain = pick,
+            onClose = onClose,
+            message = if (pickFailed) stringResource(Res.string.photo_pick_failed) else null,
+        )
+        return
+    }
+    if (source == PhotoSource.Gallery) {
+        LaunchedEffect(Unit) { pick() }
+        PhotoPickWaiting(pickFailed, onPick = pick, onClose = onClose)
+        return
+    }
     if (hasCamera) {
         LaunchedEffect(Unit) {
             val picker = UIImagePickerController().apply {
@@ -117,7 +162,10 @@ actual fun CameraCapture(onPhotoTaken: (String) -> Unit, onClose: () -> Unit) {
             color = Color.White.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
         )
-        MyGymButton(stringResource(Res.string.choose_from_photos), { presentPhotoPicker(host, libraryDelegate) }, Modifier.fillMaxWidth())
+        if (pickFailed) {
+            Text(stringResource(Res.string.photo_pick_failed), style = MyGymTheme.typography.body, color = Color.White, textAlign = TextAlign.Center)
+        }
+        MyGymButton(stringResource(Res.string.choose_from_photos), pick, Modifier.fillMaxWidth(), icon = MyGymIcons.Image)
         MyGymButton(stringResource(Res.string.not_now), onClose, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
     }
 }
