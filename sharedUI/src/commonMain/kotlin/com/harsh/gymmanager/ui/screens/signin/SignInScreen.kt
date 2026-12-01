@@ -163,7 +163,7 @@ fun SignInScreen(auth: AuthRepository) {
 private enum class SignInStep { Start, Code, Email }
 
 @Composable
-private fun PhoneStep(state: SignInUiState, vm: SignInViewModel, onTryDemo: (() -> Unit)?) {
+internal fun PhoneStep(state: SignInUiState, vm: SignInViewModel, onTryDemo: (() -> Unit)?) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     val identity = rememberIdentitySignIn()
@@ -506,7 +506,7 @@ private fun CodeStep(state: SignInUiState, vm: SignInViewModel) {
  * two and keeps what's typed. Laid out like the code step: a clay band with back, then the sheet.
  */
 @Composable
-private fun EmailStep(state: SignInUiState, vm: SignInViewModel) {
+internal fun EmailStep(state: SignInUiState, vm: SignInViewModel) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     val signingUp = state.emailMode == EmailMode.SIGN_UP

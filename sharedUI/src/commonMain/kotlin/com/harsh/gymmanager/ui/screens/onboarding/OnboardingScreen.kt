@@ -82,7 +82,7 @@ fun OnboardingScreen(gyms: GymRepository, onSignOut: () -> Unit) {
         },
     ) { step ->
         when (step) {
-            OnboardingStep.CHOOSE -> ChooseStep(vm, onSignOut)
+            OnboardingStep.CHOOSE -> ChooseStep(onChoose = vm::choose, onSignOut = onSignOut)
             OnboardingStep.CREATE -> CreateStep(state, vm)
             OnboardingStep.JOIN -> JoinStep(state, vm)
         }
@@ -90,7 +90,7 @@ fun OnboardingScreen(gyms: GymRepository, onSignOut: () -> Unit) {
 }
 
 @Composable
-private fun ChooseStep(vm: OnboardingViewModel, onSignOut: () -> Unit) {
+internal fun ChooseStep(onChoose: (OnboardingStep) -> Unit, onSignOut: () -> Unit) {
     val colors = MyGymTheme.colors
     val typography = MyGymTheme.typography
     Column(Modifier.fillMaxSize()) {
@@ -109,12 +109,12 @@ private fun ChooseStep(vm: OnboardingViewModel, onSignOut: () -> Unit) {
                     MyGymIcons.Dumbbell,
                     stringResource(Res.string.onboarding_owner_title),
                     stringResource(Res.string.onboarding_owner_body),
-                ) { vm.choose(OnboardingStep.CREATE) }
+                ) { onChoose(OnboardingStep.CREATE) }
                 ChoiceCard(
                     MyGymIcons.Users,
                     stringResource(Res.string.onboarding_staff_title),
                     stringResource(Res.string.onboarding_staff_body),
-                ) { vm.choose(OnboardingStep.JOIN) }
+                ) { onChoose(OnboardingStep.JOIN) }
             }
         }
         GhostButton(
