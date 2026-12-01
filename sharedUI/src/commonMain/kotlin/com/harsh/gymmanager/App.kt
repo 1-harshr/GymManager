@@ -281,7 +281,9 @@ fun App(
                                     val gymRepository = checkNotNull(gyms) { "Signing in needs a GymRepository" }
                                     when (membership) {
                                         null, MembershipState.Loading -> Unit
-                                        MembershipState.NoGym -> OnboardingScreen(gymRepository)
+                                        // Its own view models each time: after leaving a gym, joining starts afresh
+                                        // rather than on the last join's code, still busy from it.
+                                        MembershipState.NoGym -> OwnViewModels { OnboardingScreen(gymRepository) }
                                         MembershipState.Unavailable -> GymUnavailableScreen(
                                             onRetry = { scope.launch { gymRepository.refresh() } },
                                             onSignOut = signOut,
