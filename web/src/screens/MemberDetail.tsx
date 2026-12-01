@@ -394,23 +394,31 @@ function MembershipCard({
       ) : !pause && pausedDays > 0 ? (
         <p className="mt-2 text-caption text-expiring">Includes {plural(pausedDays, 'paused day', 'paused days')}</p>
       ) : null}
-      <div className="mt-4 grid grid-cols-3 gap-3">
-        <Figure label="Charged" value={formatRupees(total)} />
-        <Figure label="Paid" value={formatRupees(got)} />
-        <Figure label="Due" value={left > 0 ? formatRupees(left) : 'Paid'} tone={left > 0 ? 'due' : 'active'} />
-      </div>
-      {/* On a greyed card the usual track would vanish into the card itself. */}
-      <div className={cx('mt-3 h-1.5 overflow-hidden rounded-full', current ? 'bg-sunken' : 'bg-line')}>
-        <div className={cx('h-full rounded-full transition-all duration-700', left > 0 ? 'bg-accent' : 'bg-active')} style={{ width: `${total === 0 ? 100 : Math.min(100, (got / total) * 100)}%` }} />
-      </div>
-      {ms.payments.length > 0 ? (
+      {/* Staff see only what's due, to collect it; what was paid, and the payments, are the owner's. */}
+      {isOwner ? (
+        <>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <Figure label="Charged" value={formatRupees(total)} />
+            <Figure label="Paid" value={formatRupees(got)} />
+            <Figure label="Due" value={left > 0 ? formatRupees(left) : 'Paid'} tone={left > 0 ? 'due' : 'active'} />
+          </div>
+          {/* On a greyed card the usual track would vanish into the card itself. */}
+          <div className={cx('mt-3 h-1.5 overflow-hidden rounded-full', current ? 'bg-sunken' : 'bg-line')}>
+            <div className={cx('h-full rounded-full transition-all duration-700', left > 0 ? 'bg-accent' : 'bg-active')} style={{ width: `${total === 0 ? 100 : Math.min(100, (got / total) * 100)}%` }} />
+          </div>
+        </>
+      ) : (
+        <div className="mt-4">
+          <Figure label="Due" value={left > 0 ? formatRupees(left) : 'Nothing due'} tone={left > 0 ? 'due' : 'active'} />
+        </div>
+      )}
+      {isOwner && ms.payments.length > 0 ? (
         <ul className="mt-3 divide-y divide-line/70">
           {ms.payments.map((p) => (
             <li key={p.id}>
               <button
-                disabled={!isOwner}
                 onClick={() => onDeletePayment(p)}
-                title={isOwner ? 'Delete this payment' : undefined}
+                title="Delete this payment"
                 className="flex w-full items-center justify-between py-2 text-left text-body enabled:hover:text-due"
               >
                 <span className="text-muted">

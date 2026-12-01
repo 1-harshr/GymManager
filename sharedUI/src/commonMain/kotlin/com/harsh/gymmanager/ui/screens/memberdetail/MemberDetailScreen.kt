@@ -268,6 +268,8 @@ fun MemberDetailScreen(
                         onPause = if (canPause && membership.endDate >= today) ({ pausing = membership }) else null,
                         onResume = if (canPause) ({ vm.resumeMembership(membership.id) }) else null,
                         current = membership.id == currentMembership?.id,
+                        // Staff take payments but don't see what was paid.
+                        showPayments = isOwner,
                     )
                 }
             }
